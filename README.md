@@ -78,7 +78,7 @@ Right-click any card, or the Nilam tray icon, to open **Settings**, lock or rese
 <details>
 <summary><b>Settings window</b>: widgets, weather, clock, media pictures, brightness, clear taskbar, app search, opacity, startup</summary>
 <br>
-<p align="center"><img src="docs/images/settings.png" width="420" alt="The Nilam settings window in dark theme, with toggles for each widget, weather location, temperature and time format, media card pictures, display brightness, the clear taskbar, card opacity and start with Windows."></p>
+<p align="center"><img src="docs/images/settings.png" width="420" alt="The Nilam settings window in dark theme, with toggles for each widget, weather location, temperature and time format, media card pictures, display brightness, the clear taskbar, app search with Alt+Space, card opacity and start with Windows."></p>
 </details>
 
 <details>
