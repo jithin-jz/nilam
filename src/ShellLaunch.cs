@@ -41,6 +41,23 @@ namespace Nilam
                     ActivatePackaged(app.Target);
                     return true;
                 }
+                // The scan already turns these into the app they open; this is
+                // the last line of defence against opening one as it is.
+                string target, arguments;
+                if (app.Kind == AppKind.Shortcut && ReadShortcut(app.Target, out target, out arguments))
+                {
+                    string id = AppMatcher.AppsFolderId(target, arguments);
+                    if (id != null)
+                    {
+                        if (!AppMatcher.IsPackagedId(id))
+                        {
+                            Log.Warn("launcher", "not opening " + app.Target + ": it goes through explorer.exe shell:AppsFolder");
+                            return false;
+                        }
+                        ActivatePackaged(id);
+                        return true;
+                    }
+                }
                 string dir = app.Kind == AppKind.Program ? Path.GetDirectoryName(app.Target) : "";
                 return Open(app.Target, "", dir, asAdmin);
             }
@@ -252,7 +269,7 @@ namespace Nilam
             void _SetDescription();
             void _GetWorkingDirectory();
             void _SetWorkingDirectory();
-            void _GetArguments();
+            void GetArguments([Out, MarshalAs(UnmanagedType.LPWStr)] StringBuilder arguments, int size);
             void _SetArguments();
             void _GetHotkey();
             void _SetHotkey();
@@ -273,6 +290,11 @@ namespace Nilam
         /// </summary>
         internal static ImageSource Icon(AppEntry app)
         {
+            if (app.IconShortcut != null)
+            {
+                ImageSource own = ShortcutImage(app.IconShortcut);
+                if (own != null) return own;
+            }
             if (app.Kind == AppKind.Packaged) return PackageLogo(app.Target);
             IntPtr icon = IntPtr.Zero;
             try
@@ -300,6 +322,61 @@ namespace Nilam
             finally
             {
                 if (icon != IntPtr.Zero) Native.DestroyIcon(icon);
+            }
+        }
+
+        private static ImageSource ShortcutImage(string lnk)
+        {
+            IntPtr icon = IntPtr.Zero;
+            try
+            {
+                icon = ShortcutIcon(lnk);
+                if (icon == IntPtr.Zero) return null;
+                BitmapSource image = Imaging.CreateBitmapSourceFromHIcon(icon, Int32Rect.Empty,
+                                                                         BitmapSizeOptions.FromEmptyOptions());
+                image.Freeze();
+                return image;
+            }
+            catch (Exception ex)
+            {
+                Log.Warn("launcher", "no icon for " + lnk + ": " + ex.Message);
+                return null;
+            }
+            finally
+            {
+                if (icon != IntPtr.Zero) Native.DestroyIcon(icon);
+            }
+        }
+
+        /// <summary>
+        /// What a .lnk points at and with which arguments, as stored, without
+        /// opening it. False when it cannot be read.
+        /// </summary>
+        internal static bool ReadShortcut(string lnk, out string target, out string arguments)
+        {
+            target = null;
+            arguments = null;
+            object link = null;
+            try
+            {
+                link = new ShellLink();
+                ((System.Runtime.InteropServices.ComTypes.IPersistFile)link).Load(lnk, 0);
+                IShellLinkW shellLink = (IShellLinkW)link;
+                StringBuilder path = new StringBuilder(1024);
+                shellLink.GetPath(path, path.Capacity, IntPtr.Zero, SLGP_RAWPATH);
+                StringBuilder args = new StringBuilder(4096);
+                shellLink.GetArguments(args, args.Capacity);
+                target = path.ToString();
+                arguments = args.ToString();
+                return true;
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+            finally
+            {
+                if (link != null) Release(link);
             }
         }
 

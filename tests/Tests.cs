@@ -1170,6 +1170,19 @@ namespace Nilam.Tests
             Check.True(!AppMatcher.IsPackagedId(@"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\magnify.exe"), "a known-folder path");
         }
 
+        private static void SpotsShortcutsThatGoThroughAppsFolder()
+        {
+            Check.Equal("Microsoft.WindowsTerminal_8wekyb3d8bbwe!App",
+                AppMatcher.AppsFolderId(@"C:\Windows\explorer.exe", @"shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"), "Terminal");
+            Check.Equal("www.youtube.com-54E21B02_pd8mbgmqs65xy!App",
+                AppMatcher.AppsFolderId(@"%windir%\EXPLORER.EXE", "\"shell:appsfolder\\www.youtube.com-54E21B02_pd8mbgmqs65xy!App\""), "quoted, any case");
+            Check.Equal("Chrome", AppMatcher.AppsFolderId(@"C:\Windows\explorer.exe",
+                @"shell:::{4234d49b-0245-4df3-b780-3893943456e1}\Chrome"), "by the folder's GUID");
+            Check.True(AppMatcher.AppsFolderId(@"C:\Windows\explorer.exe", @"C:\Users") == null, "a folder window");
+            Check.True(AppMatcher.AppsFolderId(@"C:\Tools\app.exe", @"shell:AppsFolder\X_8wekyb3d8bbwe!App") == null, "not Explorer");
+            Check.True(AppMatcher.AppsFolderId(@"C:\Windows\explorer.exe", @"shell:AppsFolder\") == null, "no id");
+        }
+
         private static void KnownFoldersBecome64BitPaths()
         {
             string windir = Environment.GetEnvironmentVariable("windir");

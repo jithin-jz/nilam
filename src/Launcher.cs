@@ -401,7 +401,7 @@ namespace Nilam
                            .Replace("__HOVER__", "#FF1A1A1A").Replace("__SELECTED__", "#FF3A3A3A")
                            .Replace("__SELSTROKE__", "#FFFFFFFF");
             }
-            return xaml.Replace("__BG__", "#F5161619").Replace("__BORDER__", "#2AFFFFFF")
+            return xaml.Replace("__BG__", "#FC161619").Replace("__BORDER__", "#2AFFFFFF")
                        .Replace("__TEXT__", "#FFFFFFFF").Replace("__TEXT2__", "#B3FFFFFF").Replace("__TEXT3__", "#73FFFFFF")
                        .Replace("__HOVER__", "#12FFFFFF").Replace("__SELECTED__", "#24FFFFFF")
                        .Replace("__SELSTROKE__", "#00FFFFFF");

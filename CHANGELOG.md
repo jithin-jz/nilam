@@ -5,6 +5,19 @@ published under the name Desktop Widgets. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.1] - 2026-12-18
+
+### Fixed
+
+- **Shortcuts that open an app through Explorer no longer start that way.** A
+  Start menu shortcut whose target is `explorer.exe shell:AppsFolder\...` -
+  often made to give a Store app a custom icon - was opened as it is by the
+  Alt+Space search. That route starts a second Explorer which hands the work
+  back through a helper, and it has been seen to spawn helpers in a loop with a
+  busy cursor that will not clear. The search now starts the app itself,
+  keeping the shortcut's name and icon, and leaves out such a shortcut when it
+  points at anything other than a Store app.
+
 ## [2.3.0] - 2026-12-18
 
 ### Added

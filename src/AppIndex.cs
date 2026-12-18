@@ -28,6 +28,8 @@ namespace Nilam
         internal readonly string ShellId;
         /// <summary>Uninstallers and the like, hidden unless the search asks for them.</summary>
         internal readonly bool Noise;
+        /// <summary>A shortcut whose own icon is shown instead of the app's; null for none.</summary>
+        internal readonly string IconShortcut;
 
         // Lower-cased once, here, rather than on every keystroke.
         internal readonly string Lower;
@@ -35,7 +37,13 @@ namespace Nilam
         internal readonly string Initials;
 
         internal AppEntry(string name, AppKind kind, string target, string shellId)
+            : this(name, kind, target, shellId, null)
         {
+        }
+
+        internal AppEntry(string name, AppKind kind, string target, string shellId, string iconShortcut)
+        {
+            IconShortcut = iconShortcut;
             Name = name;
             Kind = kind;
             Target = target;
@@ -250,6 +258,30 @@ namespace Nilam
         {
             return !string.IsNullOrEmpty(shellId) && Aumid.IsMatch(shellId);
         }
+
+        private static readonly string[] AppsFolderPrefixes = {
+            @"shell:AppsFolder\", @"shell:::{4234d49b-0245-4df3-b780-3893943456e1}\" };
+
+        /// <summary>
+        /// The app id a shortcut such as "explorer.exe shell:AppsFolder\Microsoft.WindowsTerminal_8wekyb3d8bbwe!App"
+        /// opens, or null when the shortcut is not one of those. Opening such a
+        /// shortcut starts a second Explorer that hands the launch back through
+        /// a COM factory, and that has been seen to spawn helpers in a loop.
+        /// </summary>
+        internal static string AppsFolderId(string target, string arguments)
+        {
+            if (string.IsNullOrEmpty(target) || arguments == null) return null;
+            if (!string.Equals(Path.GetFileName(target.Trim().Trim('"')), "explorer.exe", StringComparison.OrdinalIgnoreCase)) return null;
+            string a = arguments.Trim().Trim('"').Trim();
+            foreach (string prefix in AppsFolderPrefixes)
+            {
+                if (a.Length > prefix.Length && a.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+                {
+                    return a.Substring(prefix.Length);
+                }
+            }
+            return null;
+        }
     }
 
     /// <summary>
@@ -294,12 +326,31 @@ namespace Nilam
                     if (Array.FindIndex(Extensions, delegate(string e) { return string.Equals(e, ext, StringComparison.OrdinalIgnoreCase); }) < 0) continue;
                     string name = Path.GetFileNameWithoutExtension(file);
                     if (name.Length == 0) continue;
-                    into.Add(new AppEntry(name, AppKind.Shortcut, file, null));
+                    AppEntry entry = FromShortcut(name, file);
+                    if (entry != null) into.Add(entry);
                 }
                 foreach (string sub in Directory.GetDirectories(dir)) AddShortcuts(sub, into, depth + 1);
             }
             catch (UnauthorizedAccessException) { }
             catch (IOException) { }
+        }
+
+        /// <summary>
+        /// A shortcut that goes through "explorer.exe shell:AppsFolder\..." is
+        /// never opened as it is (see AppsFolderId). For a Store app it becomes
+        /// that app, started directly, keeping the shortcut's name and icon -
+        /// people make these to give an app a custom icon. Anything else it
+        /// could point at is left out; the AppsFolder read below lists it.
+        /// </summary>
+        private static AppEntry FromShortcut(string name, string file)
+        {
+            if (!file.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase)) return new AppEntry(name, AppKind.Shortcut, file, null);
+            string target, arguments;
+            if (!ShellLaunch.ReadShortcut(file, out target, out arguments)) return new AppEntry(name, AppKind.Shortcut, file, null);
+            string id = AppMatcher.AppsFolderId(target, arguments);
+            if (id == null) return new AppEntry(name, AppKind.Shortcut, file, null);
+            if (AppMatcher.IsPackagedId(id)) return new AppEntry(name, AppKind.Packaged, id, id, file);
+            return null;
         }
 
         /// <summary>
