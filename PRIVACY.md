@@ -44,6 +44,7 @@ Everything is in `%APPDATA%\Nilam`, as plain files you can open:
 | `settings.json` | your settings, including the chosen city and its coordinates |
 | `layout.json` | where you have dragged cards to, and whether positions are locked |
 | `notes.txt` | the text of the notes card, unencrypted |
+| `launcher.json` | how many times you have opened each app from the Alt+Space search, to rank results |
 | `widgets.log` | start and stop times, and errors; no personal content |
 
 Uninstalling leaves this folder in place so a reinstall restores your layout.

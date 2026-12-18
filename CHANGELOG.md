@@ -5,6 +5,24 @@ published under the name Desktop Widgets. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.0] - 2026-12-18
+
+### Added
+
+- **Search apps with Alt+Space.** A search box opens over whatever you are
+  doing; type part of an app's name and press Enter to open it. It finds
+  everything in the Start menu, Store apps included, by the start of the name,
+  the start of any word ("code" for Visual Studio Code), initials ("vsc") or
+  letters in order ("vscd"). The apps you open most rise to the top. The last
+  row searches the web for what you typed. Up and Down choose, Escape closes,
+  and Ctrl+Shift+Enter runs the app as administrator.
+- Turn it on in **Settings > Launcher**. It is off until you do, because
+  Alt+Space is also Windows' shortcut for a window's move and size menu. If
+  another launcher already holds the key, Nilam waits and takes it as soon as
+  the other app lets go.
+- Apps start the way the Start menu starts them: through Explorer, as 64-bit
+  programs, with the shortcut's own arguments and working folder.
+
 ## [2.2.2] - 2026-11-10
 
 ### Changed

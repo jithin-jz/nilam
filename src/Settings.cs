@@ -50,6 +50,8 @@ namespace Nilam
         internal bool IdlePhotos = true;
         /// <summary>See-through taskbar on an empty desktop. Off unless chosen: it loads code into Explorer.</summary>
         internal bool ClearTaskbar;
+        /// <summary>Alt+Space app search. Off unless chosen: it takes a key Windows uses for the window menu.</summary>
+        internal bool Launcher;
         /// <summary>Empty means Pictures\wallpaper.</summary>
         internal string PhotoFolder = "";
         /// <summary>Null until a city has been chosen.</summary>
@@ -113,6 +115,7 @@ namespace Nilam
             root["cardOpacity"] = CardOpacity;
             root["idlePhotos"] = IdlePhotos;
             root["clearTaskbar"] = ClearTaskbar;
+            root["launcher"] = Launcher;
             root["photoFolder"] = PhotoFolder == null ? "" : PhotoFolder;
 
             Dictionary<string, object> shown = new Dictionary<string, object>();
@@ -152,6 +155,7 @@ namespace Nilam
             s.CardOpacity = (int)Math.Round(Math.Max(MinOpacity, Math.Min(MaxOpacity, opacity)));
             s.IdlePhotos = Json.Bool(root, "idlePhotos", true);
             s.ClearTaskbar = Json.Bool(root, "clearTaskbar", false);
+            s.Launcher = Json.Bool(root, "launcher", false);
             string folder = Json.String(root, "photoFolder");
             s.PhotoFolder = folder == null ? "" : folder;
 

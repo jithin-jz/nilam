@@ -79,6 +79,9 @@ src/
   FolderPicker.cs       the Windows folder picker (IFileOpenDialog)
   Brightness.cs         finds displays, sets their brightness (WMI and DDC/CI)
   Tray.cs               notification-area icon (Shell_NotifyIcon)
+  Launcher.cs           the Alt+Space search: hotkey, window, results
+  AppIndex.cs           finds the Start menu's apps; ranking - pure, fully tested
+  ShellLaunch.cs        starts apps through Explorer; app icons and Store logos
   Markup.cs             all widget XAML, as strings; the Theme
   LayoutPlanner.cs      where cards go - pure arithmetic, fully tested
   PlaybackClock.cs      the media card's own clock - pure, fully tested
@@ -280,6 +283,33 @@ A DDC/CI exchange takes tens of milliseconds, far slower than a slider moves.
 `BrightnessQueue` applies changes on a background task and keeps only the newest
 value per display, so the screen follows the drag rather than crawling through
 old values after it ends.
+
+## The launcher
+
+Alt+Space is a `RegisterHotKey` on a hidden window, like the tray icon's. The
+search window is made on first use and then only hidden, so it opens at once.
+
+**The index** is the Start menu's shortcut folders plus `shell:AppsFolder`
+(read late-bound through `Shell.Application`, the source of `Get-StartApps`)
+for what has no shortcut file: Store apps and a few built-in programs. It is
+read on a background STA thread eight seconds after start, and again when the
+box opens if the last read is over two minutes old.
+
+**Starting an app is the hard part, because Nilam is 32-bit.** A 32-bit process
+that opens a shortcut to `System32\cmd.exe` gets `SysWOW64\cmd.exe`: file-system
+redirection applies to everything it starts. So `ShellLaunch` hands files to
+Explorer instead, through the desktop's folder view (`IShellWindows` to
+`IShellBrowser` to `IShellView` to `IShellDispatch2.ShellExecute`), and first
+calls `AllowSetForegroundWindow` for Explorer so the app opens in front. Store
+apps go through `IApplicationActivationManager`. Explorer is never started with
+a `shell:AppsFolder` command line: that hands the work back through a COM
+factory helper, and it has been seen to spawn helpers in a loop.
+
+**Icons** come from the system image list (no shortcut arrow), read through
+`Sysnative` and the 64-bit Program Files for the same redirection reason. A
+Store app's logo is a PNG in its package that the shell cannot find from a
+32-bit process, so its manifest is read for the logo and the
+`targetsize-N_altform-unplated` variant the taskbar uses is loaded.
 
 ## The clear taskbar
 

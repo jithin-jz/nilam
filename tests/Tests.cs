@@ -555,6 +555,7 @@ namespace Nilam.Tests
             Check.Equal(ClockChoice.Auto, s.Clock, "clock");
             Check.True(s.IdlePhotos, "idle photos");
             Check.True(!s.ClearTaskbar, "the clear taskbar is off until chosen");
+            Check.True(!s.Launcher, "the launcher is off until chosen");
             Check.True(s.Location == null, "no location");
             Check.True(s.ResolvedPhotoFolder.EndsWith("wallpaper", StringComparison.OrdinalIgnoreCase), "default folder");
         }
@@ -567,6 +568,7 @@ namespace Nilam.Tests
             s.CardOpacity = 65;
             s.IdlePhotos = false;
             s.ClearTaskbar = true;
+            s.Launcher = true;
             s.PhotoFolder = @"D:\Art & Photos";
             s.SetCardEnabled("Notes", false);
             s.Location = new WeatherLocation();
@@ -580,6 +582,7 @@ namespace Nilam.Tests
             Check.Equal(65, back.CardOpacity, "opacity");
             Check.True(!back.IdlePhotos, "idle photos");
             Check.True(back.ClearTaskbar, "clear taskbar");
+            Check.True(back.Launcher, "launcher");
             Check.Equal(@"D:\Art & Photos", back.PhotoFolder, "folder");
             Check.True(!back.IsCardEnabled("Notes") && back.IsCardEnabled("Clock"), "cards");
             Check.Equal("Kozhikode", back.Location.Name, "place");
@@ -1071,8 +1074,178 @@ namespace Nilam.Tests
                     "UnitAuto", "UnitC", "UnitF", "ClockAuto", "Clock12", "Clock24", "IdlePhotos",
                     "PhotoRow", "PhotoFolder", "BrowseButton", "OpacitySlider", "OpacityText", "StartupBox",
                     "SaveButton", "CancelButton", "VersionRun", "CreditLink", "FolderLink", "CardBatteryNote",
-                    "BrightnessRows", "BrightnessStatus");
+                    "BrightnessRows", "BrightnessStatus", "LauncherBox");
                 foreach (string name in Settings.CardNames) Has(w, "Settings", "Card" + name);
+            }
+        }
+    }
+
+    internal static class LauncherTests
+    {
+        private static AppEntry App(string name)
+        {
+            return new AppEntry(name, AppKind.Shortcut, @"C:\Start\" + name + ".lnk", null);
+        }
+
+        private static List<string> Names(List<AppEntry> ranked)
+        {
+            return ranked.ConvertAll(delegate(AppEntry a) { return a.Name; });
+        }
+
+        private static readonly List<AppEntry> Apps = new List<AppEntry> {
+            App("Visual Studio Code"), App("Notepad"), App("Notepad++"), App("Google Chrome"),
+            App("Command Prompt"), App("Uninstall Zed"), App("Zed"), App("Microsoft Edge"),
+            App("Windows PowerShell"), App("PowerShell 7 (x64)") };
+
+        private static void AnExactNameComesFirst()
+        {
+            Check.Equal("Notepad", AppMatcher.Rank(Apps, "notepad", null, 8)[0].Name, "exact before longer prefix");
+            Check.Equal("Zed", AppMatcher.Rank(Apps, "  ZED ", null, 8)[0].Name, "case and spaces do not matter");
+        }
+
+        private static void FindsWordStartsAndInitials()
+        {
+            Check.Equal("Visual Studio Code", AppMatcher.Rank(Apps, "code", null, 8)[0].Name, "a later word");
+            Check.Equal("Visual Studio Code", AppMatcher.Rank(Apps, "vsc", null, 8)[0].Name, "initials");
+            Check.Equal("Google Chrome", AppMatcher.Rank(Apps, "chr", null, 8)[0].Name, "start of the second word");
+            Check.Equal("Visual Studio Code", AppMatcher.Rank(Apps, "stu cod", null, 8)[0].Name, "two partial words");
+            Check.Equal("Visual Studio Code", AppMatcher.Rank(Apps, "vscd", null, 8)[0].Name, "letters in order");
+        }
+
+        private static void LooseLettersDoNotMatch()
+        {
+            // c-o-d-e appear in order in both, but not from the start of a word.
+            List<AppEntry> apps = new List<AppEntry> { App("Steps Recorder"), App("Microsoft Edge") };
+            Check.Equal(0, AppMatcher.Rank(apps, "code", null, 8).Count, "no fuzzy match mid-word");
+        }
+
+        private static void AWholeNamePrefixBeatsALaterWord()
+        {
+            List<string> hits = Names(AppMatcher.Rank(Apps, "power", null, 8));
+            Check.Equal(2, hits.Count, "both PowerShells");
+            Check.Equal("PowerShell 7 (x64)", hits[0], "a prefix of the whole name first");
+        }
+
+        private static void NothingMatchesNonsense()
+        {
+            Check.Equal(0, AppMatcher.Rank(Apps, "qqqq", null, 8).Count, "no match");
+            Check.Equal(0, AppMatcher.Rank(Apps, "   ", null, 8).Count, "blank");
+        }
+
+        private static void UninstallersStayHiddenUnlessAskedFor()
+        {
+            Check.True(!Names(AppMatcher.Rank(Apps, "zed", null, 8)).Contains("Uninstall Zed"), "hidden");
+            Check.Equal("Uninstall Zed", AppMatcher.Rank(Apps, "uninstall", null, 8)[0].Name, "shown when typed");
+        }
+
+        private static void LaunchesLiftTheAppsYouUse()
+        {
+            Dictionary<string, int> used = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            used[App("Windows PowerShell").Key] = 30;
+            Check.Equal("Windows PowerShell", AppMatcher.Rank(Apps, "power", used, 8)[0].Name, "used often");
+            // But a loose match never jumps an exact one.
+            used[App("Notepad++").Key] = 1000;
+            Check.Equal("Notepad", AppMatcher.Rank(Apps, "notepad", used, 8)[0].Name, "exact still first");
+        }
+
+        private static void ResultsAreCapped()
+        {
+            Check.Equal(3, AppMatcher.Rank(Apps, "o", null, 3).Count, "max");
+        }
+
+        private static void DuplicateNamesKeepTheFirst()
+        {
+            List<AppEntry> kept = AppMatcher.Dedupe(new AppEntry[] {
+                App("Terminal"), new AppEntry("terminal", AppKind.Packaged, "Microsoft.WindowsTerminal_8wekyb3d8bbwe!App", "x"),
+                App("RecoveryDrive"), new AppEntry("Recovery Drive", AppKind.Program, @"C:\Windows\System32\RecoveryDrive.exe", "y") });
+            Check.Equal(2, kept.Count, "one of each left");
+            Check.Equal(AppKind.Shortcut, kept[0].Kind, "the shortcut");
+        }
+
+        private static void RecognisesStoreAppIds()
+        {
+            Check.True(AppMatcher.IsPackagedId("Microsoft.WindowsCalculator_8wekyb3d8bbwe!App"), "calculator");
+            Check.True(AppMatcher.IsPackagedId("windows.immersivecontrolpanel_cw5n1h2txyewy!microsoft.windows.immersivecontrolpanel"), "settings");
+            Check.True(!AppMatcher.IsPackagedId("Chrome"), "a desktop app id");
+            Check.True(!AppMatcher.IsPackagedId(@"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\magnify.exe"), "a known-folder path");
+        }
+
+        private static void KnownFoldersBecome64BitPaths()
+        {
+            string windir = Environment.GetEnvironmentVariable("windir");
+            Check.Equal(Path.Combine(windir, @"System32\magnify.exe"),
+                        AppScanner.KnownFolderPath(@"{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\magnify.exe"), "System32, not SysWOW64");
+            Check.True(AppScanner.KnownFolderPath("Microsoft.Windows.AdministrativeTools") == null, "not a path");
+            Check.True(AppScanner.KnownFolderPath(@"{00000000-0000-0000-0000-000000000000}\x.exe") == null, "unknown folder");
+        }
+
+        private static void IconPathsAvoidTheX86Folders()
+        {
+            // The tests are a 32-bit exe, like the app.
+            if (Environment.Is64BitProcess || !Environment.Is64BitOperatingSystem) return;
+            string windir = Environment.GetEnvironmentVariable("windir");
+            Check.Equal(Path.Combine(windir, @"Sysnative\cmd.exe"),
+                        ShellLaunch.NativePath(Path.Combine(windir, @"system32\cmd.exe")), "System32");
+            Check.Equal(Environment.GetEnvironmentVariable("ProgramW6432") + @"\Zed\zed.exe",
+                        ShellLaunch.NativePath(@"%ProgramFiles%\Zed\zed.exe"), "64-bit Program Files");
+            Check.Equal(Path.Combine(windir, "System32x"), ShellLaunch.NativePath(Path.Combine(windir, "System32x")), "only whole folders");
+        }
+
+        private static void PicksTheUnplatedLogoNearestInSize()
+        {
+            using (TempDir dir = new TempDir())
+            {
+                foreach (string name in new string[] { "Logo.scale-200.png", "Logo.targetsize-32.png",
+                         "Logo.targetsize-48_altform-unplated.png", "Logo.targetsize-256_altform-unplated.png",
+                         "Logo.targetsize-48_altform-lightunplated.png", "Logo.targetsize-48_contrast-white.png", "Other.png" })
+                {
+                    File.WriteAllText(dir.File(name), "");
+                }
+                Check.Equal(dir.File("Logo.targetsize-48_altform-unplated.png"),
+                            ShellLaunch.BestLogoFile(dir.File("Logo.png"), 48), "unplated, nearest size");
+                Check.True(ShellLaunch.BestLogoFile(dir.File("Missing.png"), 48) == null, "nothing to find");
+            }
+        }
+
+        private static void LaunchCountsSurviveARestart()
+        {
+            using (TempDir dir = new TempDir())
+            {
+                Store first = new Store(dir.Path, new string[0]);
+                first.CountLaunch("shortcut:c:\\a.lnk");
+                first.CountLaunch("shortcut:c:\\a.lnk");
+                Store second = new Store(dir.Path, new string[0]);
+                int n;
+                Check.True(second.Launches.TryGetValue("shortcut:c:\\a.lnk", out n), "kept");
+                Check.Equal(2, n, "count");
+            }
+        }
+
+        private static void ABrokenCountsFileIsIgnored()
+        {
+            using (TempDir dir = new TempDir())
+            {
+                File.WriteAllText(dir.File("launcher.json"), "{{ nope");
+                Check.Equal(0, new Store(dir.Path, new string[0]).Launches.Count, "empty");
+            }
+        }
+
+        private static void WindowParsesInBothThemes()
+        {
+            foreach (bool contrast in new bool[] { false, true })
+            {
+                string xaml = Launcher.Markup(contrast);
+                Check.True(xaml.IndexOf("__", StringComparison.Ordinal) < 0, "an unfilled __TOKEN__ remains");
+                Window w;
+                using (StringReader sr = new StringReader(xaml))
+                using (XmlReader xr = XmlReader.Create(sr))
+                {
+                    w = (Window)XamlReader.Load(xr);
+                }
+                foreach (string name in new string[] { "Query", "Hint", "Results", "Divider" })
+                {
+                    Check.True(w.FindName(name) != null, "launcher markup defines " + name);
+                }
             }
         }
     }

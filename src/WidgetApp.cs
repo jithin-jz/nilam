@@ -32,6 +32,7 @@ namespace Nilam
         private readonly DispatcherTimer settle;
         private readonly DispatcherTimer wake;
         private Tray tray;
+        private Launcher launcher;
         private bool hooked;
         private bool quitting;
 
@@ -68,6 +69,7 @@ namespace Nilam
                 Hook();
                 Taskbar = new TaskbarStyle(Dispatcher);
                 ApplyTaskbar();
+                ApplyLauncher();
                 Log.Info("app", "started " + AppInfo.Version + ", " + cards.Count + " card(s)");
             }
             catch (Exception ex)
@@ -402,6 +404,7 @@ namespace Nilam
             if (quitting) return;
             Store.LoadSettings();
             ApplyTaskbar();
+            ApplyLauncher();
             Rebuild();
             Log.Info("settings", "applied what the settings window saved");
         }
@@ -417,6 +420,31 @@ namespace Nilam
             {
                 // The taskbar is a nicety; it must never take the cards down.
                 Log.Error("taskbar", ex);
+            }
+        }
+
+        /// <summary>Starts or stops the Alt+Space launcher to match the settings.</summary>
+        private void ApplyLauncher()
+        {
+            bool want = Store.Settings.Launcher;
+            if (want == (launcher != null)) return;
+            try
+            {
+                if (want)
+                {
+                    launcher = new Launcher(Store, Dispatcher);
+                }
+                else
+                {
+                    launcher.Dispose();
+                    launcher = null;
+                }
+            }
+            catch (Exception ex)
+            {
+                // Like the taskbar, a nicety that must not take the cards down.
+                Log.Error("launcher", ex);
+                launcher = null;
             }
         }
 
@@ -451,6 +479,11 @@ namespace Nilam
                 try { Taskbar.Dispose(); }
                 catch (Exception ex) { Log.Error("taskbar", ex); }
                 Taskbar = null;
+            }
+            if (launcher != null)
+            {
+                launcher.Dispose();
+                launcher = null;
             }
             if (tray != null)
             {

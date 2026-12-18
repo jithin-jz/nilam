@@ -860,6 +860,20 @@ namespace Nilam
           </DockPanel>
         </CheckBox>
 
+        <!-- =========================================================== launcher -->
+        <TextBlock Text=""Launcher"" Style=""{StaticResource Section}""/>
+        <CheckBox x:Name=""LauncherBox"" Style=""{StaticResource Switch}""
+                  AutomationProperties.Name=""Search apps with Alt+Space"">
+          <DockPanel>
+            <TextBlock Style=""{StaticResource RowGlyph}"" Text=""&#xE721;""/>
+            <StackPanel VerticalAlignment=""Center"">
+              <TextBlock Text=""Search apps with Alt+Space"" Style=""{StaticResource RowTitle}""/>
+              <TextBlock Style=""{StaticResource RowDesc}""
+                         Text=""Type part of a name and press Enter to open it""/>
+            </StackPanel>
+          </DockPanel>
+        </CheckBox>
+
         <!-- ============================================================ general -->
         <TextBlock Text=""General"" Style=""{StaticResource Section}""/>
         <Border Style=""{StaticResource Row}"">
@@ -940,7 +954,7 @@ namespace Nilam
         private readonly Button searchButton;
         private readonly ListBox cityList;
         private readonly RadioButton unitAuto, unitC, unitF, clockAuto, clock12, clock24;
-        private readonly CheckBox idlePhotos, startupBox, clearTaskbar;
+        private readonly CheckBox idlePhotos, startupBox, clearTaskbar, launcherBox;
         private readonly Border photoRow;
         private readonly Slider opacity;
 
@@ -991,6 +1005,7 @@ namespace Nilam
             opacityText = Find<TextBlock>("OpacityText");
             startupBox = Find<CheckBox>("StartupBox");
             clearTaskbar = Find<CheckBox>("ClearTaskbar");
+            launcherBox = Find<CheckBox>("LauncherBox");
 
             foreach (string name in Settings.CardNames)
             {
@@ -1026,6 +1041,7 @@ namespace Nilam
                 clearTaskbar.IsEnabled = false;
                 Find<TextBlock>("ClearTaskbarNote").Text = taskbarProblem;
             }
+            launcherBox.IsChecked = draft.Launcher;
             Find<Run>("VersionRun").Text = AppInfo.DisplayName + " " + AppInfo.Version;
             LoadBrightness();
 
@@ -1307,6 +1323,7 @@ namespace Nilam
             // A switch greyed out because the feature cannot run here keeps
             // whatever was stored, for a copy of Nilam that can.
             if (clearTaskbar.IsEnabled) draft.ClearTaskbar = clearTaskbar.IsChecked == true;
+            draft.Launcher = launcherBox.IsChecked == true;
 
             // Only touch the startup entry if the box was actually changed:
             // rewriting it on every save would repoint it at whichever copy of

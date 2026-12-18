@@ -652,6 +652,23 @@ namespace Nilam
             internal uint BatteryFullLifeTime;
         }
 
+        // ---- launcher -------------------------------------------------------
+        [DllImport("user32.dll", SetLastError = true)]
+        internal static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint vk);
+
+        [DllImport("user32.dll")]
+        internal static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+        [StructLayout(LayoutKind.Sequential)]
+        internal struct POINT
+        {
+            internal int X;
+            internal int Y;
+        }
+
+        [DllImport("user32.dll")]
+        internal static extern bool GetCursorPos(out POINT point);
+
         [DllImport("kernel32.dll")]
         internal static extern bool GetSystemPowerStatus(out SYSTEM_POWER_STATUS status);
 

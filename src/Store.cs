@@ -16,6 +16,7 @@ namespace Nilam
         private readonly string notesPath;
         private readonly string settingsPath;
         private readonly string legacyWeatherPath;
+        private readonly string launcherPath;
 
         internal readonly Dictionary<string, Point2> Layout = new Dictionary<string, Point2>();
         internal bool Locked;
@@ -34,6 +35,7 @@ namespace Nilam
             notesPath = Path.Combine(Dir, "notes.txt");
             settingsPath = Path.Combine(Dir, "settings.json");
             legacyWeatherPath = Path.Combine(Dir, "weather.json");
+            launcherPath = Path.Combine(Dir, "launcher.json");
             try { Directory.CreateDirectory(Dir); }
             catch (Exception ex) { Log.Error("store", ex); }
             ImportLegacy(legacyDirs);
@@ -179,6 +181,63 @@ namespace Nilam
         {
             try { AtomicFile.WriteAllText(notesPath, text); }
             catch (Exception ex) { Log.Error("notes", ex); }
+        }
+
+        // ---- launcher -----------------------------------------------------
+        private Dictionary<string, int> launches;
+
+        /// <summary>
+        /// How often each app was started from the launcher, by AppEntry.Key;
+        /// read from launcher.json the first time it is asked for.
+        /// </summary>
+        internal Dictionary<string, int> Launches
+        {
+            get
+            {
+                if (launches == null) launches = LoadLaunches();
+                return launches;
+            }
+        }
+
+        private Dictionary<string, int> LoadLaunches()
+        {
+            Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            try
+            {
+                if (!File.Exists(launcherPath)) return counts;
+                Dictionary<string, object> stored = Json.Object(Json.ParseObject(File.ReadAllText(launcherPath)), "launches");
+                if (stored == null) return counts;
+                foreach (KeyValuePair<string, object> kv in stored)
+                {
+                    double n;
+                    if (Json.TryDouble(kv.Value, out n) && n >= 1) counts[kv.Key] = (int)Math.Min(n, 1000000);
+                }
+            }
+            catch (Exception ex)
+            {
+                // Only the ordering is lost: every app is still found.
+                Log.Error("launcher", ex);
+            }
+            return counts;
+        }
+
+        internal void CountLaunch(string key)
+        {
+            int n;
+            Launches.TryGetValue(key, out n);
+            Launches[key] = n + 1;
+            try
+            {
+                Dictionary<string, object> root = new Dictionary<string, object>();
+                Dictionary<string, object> counts = new Dictionary<string, object>();
+                foreach (KeyValuePair<string, int> kv in Launches) counts[kv.Key] = kv.Value;
+                root["launches"] = counts;
+                AtomicFile.WriteAllText(launcherPath, Json.Serialize(root));
+            }
+            catch (Exception ex)
+            {
+                Log.Error("launcher", ex);
+            }
         }
 
         // ---- settings -----------------------------------------------------

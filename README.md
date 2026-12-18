@@ -49,6 +49,7 @@ Downloads the latest release, verifies its checksum, builds Nilam with the C# co
 - **Day banner**: the weekday in large spaced capitals
 - **Brightness**: a slider for every display, including DDC/CI monitors
 - **Clear taskbar**: see-through while the desktop is empty
+- **App search**: press Alt+Space, type, and press Enter to open any app
 
 Drag any card anywhere, on any monitor, and switch off the ones you don't need.
 
@@ -75,9 +76,23 @@ Cards you haven't moved follow each screen's own layout, so they sit at the righ
 Right-click any card, or the Nilam tray icon, to open **Settings**, lock or reset positions, or exit.
 
 <details>
-<summary><b>Settings window</b>: widgets, weather, clock, media pictures, brightness, clear taskbar, opacity, startup</summary>
+<summary><b>Settings window</b>: widgets, weather, clock, media pictures, brightness, clear taskbar, app search, opacity, startup</summary>
 <br>
 <p align="center"><img src="docs/images/settings.png" width="420" alt="The Nilam settings window in dark theme, with toggles for each widget, weather location, temperature and time format, media card pictures, display brightness, the clear taskbar, card opacity and start with Windows."></p>
+</details>
+
+<details>
+<summary><b>App search</b>: Alt+Space</summary>
+<br>
+
+Turn on **Search apps with Alt+Space** in Settings. Then, from anywhere:
+
+- type part of a name, the start of any word, or the initials (`vsc` for Visual Studio Code)
+- **Enter** opens the highlighted app, **Up** and **Down** move, **Escape** closes
+- **Ctrl+Shift+Enter** runs it as administrator
+- the last row searches the web for what you typed
+
+It lists everything in the Start menu, Store apps included, and the apps you open most move up. It is off by default because Alt+Space also opens a window's move and size menu. Quit Flow Launcher, PowerToys Run or any other tool on Alt+Space first; Nilam picks the key up within 15 seconds of it being free.
 </details>
 
 <details>
