@@ -75,7 +75,6 @@ namespace Nilam
         internal const int BoostPerLaunch = 8;
         internal const int MaxBoostLaunches = 30;
 
-        private static readonly char[] Spaces = { ' ' };
 
         internal static string[] SplitWords(string lower)
         {
@@ -103,9 +102,17 @@ namespace Nilam
         /// <summary>Lower case, trimmed, runs of spaces made single.</summary>
         internal static string Normalise(string query)
         {
-            if (query == null) return "";
-            string[] parts = query.Trim().ToLowerInvariant().Split(Spaces, StringSplitOptions.RemoveEmptyEntries);
-            return string.Join(" ", parts);
+            return Collapse(query).ToLowerInvariant();
+        }
+
+        /// <summary>
+        /// Trimmed, with every run of white space - tabs and line breaks
+        /// from a paste included - made one space.
+        /// </summary>
+        internal static string Collapse(string text)
+        {
+            if (text == null) return "";
+            return string.Join(" ", text.Split((char[])null, StringSplitOptions.RemoveEmptyEntries));
         }
 
         /// <summary>
@@ -362,19 +369,27 @@ namespace Nilam
             Type shellType = Type.GetTypeFromProgID("Shell.Application");
             if (shellType == null) return;
             object shell = Activator.CreateInstance(shellType);
+            object folder = null, items = null;
             try
             {
-                object folder = Call(shell, "NameSpace", "shell:AppsFolder");
+                folder = Call(shell, "NameSpace", "shell:AppsFolder");
                 if (folder == null) return;
-                object items = Call(folder, "Items");
+                items = Call(folder, "Items");
                 int count = (int)Get(items, "Count");
                 for (int i = 0; i < count; i++)
                 {
                     object item = Call(items, "Item", i);
                     if (item == null) continue;
-                    string name = Get(item, "Name") as string;
-                    string id = Get(item, "Path") as string;
-                    System.Runtime.InteropServices.Marshal.ReleaseComObject(item);
+                    string name, id;
+                    try
+                    {
+                        name = Get(item, "Name") as string;
+                        id = Get(item, "Path") as string;
+                    }
+                    finally
+                    {
+                        Release(item);
+                    }
                     if (string.IsNullOrEmpty(name) || string.IsNullOrEmpty(id)) continue;
 
                     if (AppMatcher.IsPackagedId(id))
@@ -385,12 +400,20 @@ namespace Nilam
                     string exe = KnownFolderPath(id);
                     if (exe != null) into.Add(new AppEntry(name, AppKind.Program, exe, id));
                 }
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(items);
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(folder);
             }
             finally
             {
-                System.Runtime.InteropServices.Marshal.ReleaseComObject(shell);
+                Release(items);
+                Release(folder);
+                Release(shell);
+            }
+        }
+
+        private static void Release(object com)
+        {
+            if (com != null && System.Runtime.InteropServices.Marshal.IsComObject(com))
+            {
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(com);
             }
         }
 

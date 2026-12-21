@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Reflection;
@@ -9,7 +10,6 @@ using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Xml;
-using Microsoft.Win32;
 
 namespace Nilam
 {
@@ -400,12 +400,18 @@ namespace Nilam
             {
                 int bang = aumid.IndexOf('!');
                 if (bang <= 0) return null;
-                string root = PackageRoot(aumid.Substring(0, bang));
-                if (root == null) return null;
-                string logo = ManifestLogo(Path.Combine(root, "AppxManifest.xml"), aumid.Substring(bang + 1));
-                if (logo == null) return null;
+                string appId = aumid.Substring(bang + 1);
                 int pixels = (int)Math.Round(32 * Native.SystemScale());
-                string file = BestLogoFile(Path.Combine(root, logo), pixels);
+                string file = null;
+                // A family holds the app's own package and, often, resource
+                // packages beside it; only the first has the app in its manifest.
+                foreach (string root in PackageRoots(aumid.Substring(0, bang)))
+                {
+                    string logo = ManifestLogo(Path.Combine(root, "AppxManifest.xml"), appId);
+                    if (logo == null) continue;
+                    file = BestLogoFile(Path.Combine(root, logo), pixels);
+                    if (file != null) break;
+                }
                 if (file == null) return null;
 
                 BitmapImage image = new BitmapImage();
@@ -424,27 +430,55 @@ namespace Nilam
             }
         }
 
-        /// <summary>The folder a package is installed in, from the per-user app repository.</summary>
-        private static string PackageRoot(string family)
+        private const int ERROR_SUCCESS = 0;
+        private const int ERROR_INSUFFICIENT_BUFFER = 122;
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetPackagesByPackageFamily(string family, ref uint count, IntPtr fullNames,
+                                                             ref uint bufferLength, IntPtr buffer);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+        private static extern int GetPackagePathByFullName(string fullName, ref uint length, StringBuilder path);
+
+        /// <summary>
+        /// The folders the family's packages are installed in, for this user.
+        /// Asked of the package API: the app repository's Families key, read
+        /// here before, is missing on current Windows builds, and every Store
+        /// app came out without a logo.
+        /// </summary>
+        internal static List<string> PackageRoots(string family)
         {
-            const string repo = @"Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\Repository\";
-            using (RegistryKey hkcu = RegistryKey.OpenBaseKey(RegistryHive.CurrentUser, RegistryView.Registry64))
-            using (RegistryKey families = hkcu.OpenSubKey(repo + @"Families\" + family))
+            List<string> roots = new List<string>();
+            uint count = 0, length = 0;
+            int rc = GetPackagesByPackageFamily(family, ref count, IntPtr.Zero, ref length, IntPtr.Zero);
+            if (rc != ERROR_INSUFFICIENT_BUFFER || count == 0 || length == 0) return roots;
+
+            IntPtr names = Marshal.AllocHGlobal((int)count * IntPtr.Size);
+            IntPtr buffer = Marshal.AllocHGlobal((int)length * 2);
+            try
             {
-                if (families == null) return null;
-                // One subkey per installed version; the last sorts newest.
-                string[] versions = families.GetSubKeyNames();
-                Array.Sort(versions, StringComparer.OrdinalIgnoreCase);
-                for (int i = versions.Length - 1; i >= 0; i--)
+                if (GetPackagesByPackageFamily(family, ref count, names, ref length, buffer) != ERROR_SUCCESS) return roots;
+                for (int i = 0; i < count; i++)
                 {
-                    using (RegistryKey package = hkcu.OpenSubKey(repo + @"Packages\" + versions[i]))
-                    {
-                        string root = package == null ? null : package.GetValue("PackageRootFolder") as string;
-                        if (!string.IsNullOrEmpty(root) && Directory.Exists(root)) return root;
-                    }
+                    string fullName = Marshal.PtrToStringUni(Marshal.ReadIntPtr(names, i * IntPtr.Size));
+                    if (string.IsNullOrEmpty(fullName)) continue;
+                    StringBuilder path = new StringBuilder(1024);
+                    uint size = (uint)path.Capacity;
+                    if (GetPackagePathByFullName(fullName, ref size, path) != ERROR_SUCCESS) continue;
+                    string root = path.ToString();
+                    if (!Directory.Exists(root)) continue;
+                    // The app's own package before its resource packages.
+                    if (fullName.IndexOf("_neutral_", StringComparison.OrdinalIgnoreCase) >= 0 &&
+                        fullName.IndexOf("_split.", StringComparison.OrdinalIgnoreCase) >= 0) roots.Add(root);
+                    else roots.Insert(0, root);
                 }
             }
-            return null;
+            finally
+            {
+                Marshal.FreeHGlobal(buffer);
+                Marshal.FreeHGlobal(names);
+            }
+            return roots;
         }
 
         private static string ManifestLogo(string manifest, string appId)

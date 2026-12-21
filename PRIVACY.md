@@ -9,6 +9,7 @@ reporting. This page lists everything it sends, reads and stores.
 |---|---|---|
 | Every 15 minutes, once a city is set (and when the network returns or the machine wakes) | `api.open-meteo.com` | the latitude and longitude of your chosen city, and a user-agent naming the app and its version |
 | When you press Search in Settings | `geocoding-api.open-meteo.com` | the city name you typed and your Windows display language |
+| When you choose "Search the web" in the Alt+Space search | `www.google.com`, in your default browser | what you typed in the search box |
 | When you run the installer, or `nilam version` / `nilam update` | `github.com` | an ordinary download request |
 
 As with any web request, the service on the other end also sees your IP

@@ -308,8 +308,16 @@ factory helper, and it has been seen to spawn helpers in a loop.
 **Icons** come from the system image list (no shortcut arrow), read through
 `Sysnative` and the 64-bit Program Files for the same redirection reason. A
 Store app's logo is a PNG in its package that the shell cannot find from a
-32-bit process, so its manifest is read for the logo and the
-`targetsize-N_altform-unplated` variant the taskbar uses is loaded.
+32-bit process, so the package's folder is asked of the package API
+(`GetPackagesByPackageFamily`, `GetPackagePathByFullName`), its manifest is read
+for the logo, and the `targetsize-N_altform-unplated` variant the taskbar uses is
+loaded. Icons are read on a background STA thread and frozen, and a row shows
+its icon when it arrives: the first one can take over a second while the
+shell's image list starts.
+
+Until the first scan has finished, the results start with a "Finding apps" row,
+and Enter on it opens the best match once the index is in. Without it, the web
+search would be the only row and Enter would send an app's name to Google.
 
 ## The clear taskbar
 

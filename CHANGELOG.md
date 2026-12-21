@@ -5,6 +5,31 @@ published under the name Desktop Widgets. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [2.3.2] - 2026-12-21
+
+### Fixed
+
+- **Store apps have their icons again in the Alt+Space search.** Calculator,
+  Notepad, Settings and every other Store app showed a blank square on current
+  Windows builds, which no longer keep the registry key the logo was looked up
+  through. The package's folder now comes from the package API.
+- **Typing never waits for an icon.** Icons are read on a background thread.
+  The first one can take more than a second while Windows' icon list starts,
+  and the box used to freeze for that long on the first letter.
+- **Enter in the first seconds after start-up no longer searches the web.**
+  While the app list was still being read, the only row was the web search, so
+  "notepad" and Enter sent "notepad" to Google. The box now says it is finding
+  apps, and Enter opens the best match as soon as the list is there.
+- When a new app list arrives while the box is open, the row you moved to stays
+  chosen.
+- The box moves up on short screens instead of running off the bottom.
+- Text pasted with tabs or line breaks is searched as words, and the box takes
+  at most 200 characters.
+- A web search that cannot be opened is logged and the box closes, instead of
+  staying on screen.
+- The app list is no longer read twice when the box is opened in the first
+  eight seconds.
+
 ## [2.3.1] - 2026-12-18
 
 ### Fixed

@@ -1112,6 +1112,25 @@ namespace Nilam.Tests
             Check.Equal("Visual Studio Code", AppMatcher.Rank(Apps, "vscd", null, 8)[0].Name, "letters in order");
         }
 
+        private static void PastedWhiteSpaceIsOneSpace()
+        {
+            Check.Equal("visual studio code", AppMatcher.Normalise(" Visual\tStudio\r\n  Code "), "tabs and line breaks");
+            Check.Equal("Visual Studio Code", AppMatcher.Collapse("Visual\tStudio\r\nCode"), "case kept for the web search");
+            Check.Equal("Visual Studio Code", AppMatcher.Rank(Apps, "stu\tcod", null, 8)[0].Name, "a tab between words");
+        }
+
+        private static void FindsAStoreAppsPackage()
+        {
+            Check.Equal(0, ShellLaunch.PackageRoots("Nobody.NoSuchApp_0000000000000").Count, "no such family");
+            // Calculator is in-box on desktop Windows but not on every server.
+            List<string> roots = ShellLaunch.PackageRoots("Microsoft.WindowsCalculator_8wekyb3d8bbwe");
+            if (roots.Count == 0) return;
+            Check.True(File.Exists(Path.Combine(roots[0], "AppxManifest.xml")), "the app's own package first");
+            AppEntry calc = new AppEntry("Calculator", AppKind.Packaged, "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App",
+                                         "Microsoft.WindowsCalculator_8wekyb3d8bbwe!App");
+            Check.True(ShellLaunch.Icon(calc) != null, "Calculator's logo");
+        }
+
         private static void LooseLettersDoNotMatch()
         {
             // c-o-d-e appear in order in both, but not from the start of a word.

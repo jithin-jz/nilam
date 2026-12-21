@@ -46,14 +46,29 @@ namespace Nilam
         private List<AppEntry> apps = new List<AppEntry>();
         private DateTime scannedAt = DateTime.MinValue;
         private bool scanning;
+        /// <summary>A scan has finished, found or not; until then the results say so.</summary>
+        private bool loaded;
+        /// <summary>Enter pressed before the first scan finished: 1 to open the best match then, 2 as administrator.</summary>
+        private int pendingRun;
+
+        // Icons are read on a background thread: the first one can take over
+        // a second while the shell's image list starts, and a keystroke must
+        // never wait for that.
+        private readonly Queue<AppEntry> iconQueue = new Queue<AppEntry>();
+        private readonly HashSet<string> iconPending = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        private bool iconWorker;
 
         private Window window;
         private TextBox query;
         private TextBlock hint;
         private ListBox results;
         private Border divider;
+        private Rect area;
+        private double preferredTop;
+        /// <summary>A null action marks the "Finding apps" row.</summary>
         private readonly List<Action> rowActions = new List<Action>();
         private readonly List<Action> rowAdminActions = new List<Action>();
+        private readonly List<KeyValuePair<string, Image>> rowIcons = new List<KeyValuePair<string, Image>>();
 
         internal Launcher(Store store, Dispatcher dispatcher)
         {
@@ -81,7 +96,8 @@ namespace Nilam
             firstScan.Tick += delegate
             {
                 firstScan.Stop();
-                Rescan();
+                // Opening the box before now has read the index already.
+                if (scannedAt == DateTime.MinValue) Rescan();
             };
             firstScan.Start();
         }
@@ -133,10 +149,20 @@ namespace Nilam
                 dispatcher.BeginInvoke(new Action(delegate
                 {
                     scanning = false;
-                    if (found == null) return;
-                    apps = found;
-                    scannedAt = DateTime.UtcNow;
-                    if (window != null && window.IsVisible) Refresh();
+                    loaded = true;
+                    if (found != null)
+                    {
+                        apps = found;
+                        scannedAt = DateTime.UtcNow;
+                    }
+                    int pending = pendingRun;
+                    pendingRun = 0;
+                    if (window == null || !window.IsVisible) return;
+                    Refresh(true);
+                    // Enter was pressed while the index was being read. With
+                    // no index at all, the only row left is the web search,
+                    // and the name of an app is not sent to Google unasked.
+                    if (pending != 0 && apps.Count > 0) Run(0, pending == 2);
                 }));
             });
             t.SetApartmentState(ApartmentState.STA);    // Shell.Application needs one
@@ -161,12 +187,14 @@ namespace Nilam
             if (window == null) Build();
             if (DateTime.UtcNow - scannedAt > IndexAge) Rescan();
 
-            Rect area = AreaUnderCursor();
+            area = AreaUnderCursor();
+            preferredTop = area.Top + area.Height * 0.22;
             window.Left = area.Left + Math.Max(0, (area.Width - Width) / 2);
-            window.Top = area.Top + area.Height * 0.22;
+            window.Top = preferredTop;
 
             query.Text = "";
-            Refresh();
+            Refresh(false);
+            Fit();
             window.Show();
             // The hotkey message is what lets this process take the
             // foreground; without it Windows would only flash the taskbar.
@@ -178,7 +206,19 @@ namespace Nilam
 
         private void Hide()
         {
+            pendingRun = 0;
             if (window != null && window.IsVisible) window.Hide();
+        }
+
+        /// <summary>
+        /// Moves the box up as far as it must to keep nine rows on a short
+        /// screen, where 22% down plus the list would run off the bottom.
+        /// </summary>
+        private void Fit()
+        {
+            if (window == null || area.IsEmpty) return;
+            double lowest = area.Bottom - window.ActualHeight - 12;
+            window.Top = Math.Max(area.Top, Math.Min(preferredTop, lowest));
         }
 
         private static Rect AreaUnderCursor()
@@ -216,7 +256,13 @@ namespace Nilam
                 Native.MakeToolWindowOnly(new WindowInteropHelper(window).Handle);
             };
             window.Deactivated += delegate { Hide(); };
-            query.TextChanged += delegate { Refresh(); };
+            window.SizeChanged += delegate { Fit(); };
+            query.TextChanged += delegate
+            {
+                // An Enter waiting for the index was for the earlier text.
+                pendingRun = 0;
+                Refresh(false);
+            };
             query.PreviewKeyDown += OnKey;
         }
 
@@ -249,41 +295,93 @@ namespace Nilam
         private void Run(int index, bool admin)
         {
             if (index < 0 || index >= rowActions.Count) return;
+            Action action = admin ? rowAdminActions[index] : rowActions[index];
+            if (action == null)
+            {
+                // "Finding apps": open the best match as soon as there is one.
+                pendingRun = admin ? 2 : 1;
+                return;
+            }
             // Started while this window still has the foreground, so the app
             // it starts may take it over; hidden straight after.
-            (admin ? rowAdminActions[index] : rowActions[index])();
-            Hide();
+            try
+            {
+                action();
+            }
+            finally
+            {
+                Hide();
+            }
         }
 
         // ---------------------------------------------------------------- results
-        private void Refresh()
+        /// <param name="keepSelection">
+        /// True when a new index arrives under an open box: the row the person
+        /// has moved to stays chosen if it is still there.
+        /// </param>
+        private void Refresh(bool keepSelection)
         {
             string text = query.Text;
             hint.Visibility = text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
 
+            string kept = null;
+            ListBoxItem selected = results.SelectedItem as ListBoxItem;
+            if (keepSelection && selected != null) kept = System.Windows.Automation.AutomationProperties.GetName(selected);
+
             results.Items.Clear();
             rowActions.Clear();
             rowAdminActions.Clear();
+            rowIcons.Clear();
 
             string q = AppMatcher.Normalise(text);
             if (q.Length > 0)
             {
+                if (!loaded)
+                {
+                    AddRow("Finding apps\u2026", "", null, "\uE895", null, null);
+                }
                 foreach (AppEntry app in AppMatcher.Rank(apps, q, store.Launches, MaxResults))
                 {
                     AppEntry chosen = app;
-                    AddRow(app.Name, KindLabel(app), IconFor(app), null,
+                    AddRow(app.Name, KindLabel(app), app, null,
                            delegate { Start(chosen, false); }, delegate { Start(chosen, true); });
                 }
-                string term = text.Trim();
+                string term = AppMatcher.Collapse(text);
                 string url = "https://www.google.com/search?q=" + Uri.EscapeDataString(term);
-                Action web = delegate { ShellLaunch.Open(url, "", "", false); };
+                Action web = delegate { OpenWeb(url); };
                 AddRow("Search the web for \u201C" + term + "\u201D", "Google", null, "\uE774", web, web);
             }
 
             bool any = results.Items.Count > 0;
             results.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
             divider.Visibility = results.Visibility;
-            if (any) results.SelectedIndex = 0;
+            if (!any) return;
+            int index = 0;
+            if (kept != null)
+            {
+                for (int i = 0; i < results.Items.Count; i++)
+                {
+                    if (System.Windows.Automation.AutomationProperties.GetName((ListBoxItem)results.Items[i]) == kept)
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+            }
+            results.SelectedIndex = index;
+        }
+
+        private static void OpenWeb(string url)
+        {
+            try
+            {
+                ShellLaunch.Open(url, "", "", false);
+            }
+            catch (Exception ex)
+            {
+                // No browser, or none that would take it: logged, and the box closes.
+                Log.Error("launcher", ex);
+            }
         }
 
         private static string KindLabel(AppEntry app)
@@ -303,37 +401,109 @@ namespace Nilam
             store.CountLaunch(app.Key);
         }
 
-        private ImageSource IconFor(AppEntry app)
+        // ---------------------------------------------------------------- icons
+        /// <summary>Reads the app's icon on the icon thread, unless it is cached or already on its way.</summary>
+        private void RequestIcon(AppEntry app)
         {
-            ImageSource icon;
-            if (icons.TryGetValue(app.Key, out icon)) return icon;
-            icon = ShellLaunch.Icon(app);
-            icons[app.Key] = icon;              // a miss is remembered too
-            return icon;
+            lock (iconQueue)
+            {
+                if (!iconPending.Add(app.Key)) return;
+                iconQueue.Enqueue(app);
+                if (iconWorker) return;
+                iconWorker = true;
+            }
+            Thread t = new Thread(IconLoop);
+            t.SetApartmentState(ApartmentState.STA);    // IShellLink and the image list need one
+            t.IsBackground = true;
+            t.Name = "launcher icons";
+            t.Start();
         }
 
-        private void AddRow(string title, string kind, ImageSource icon, string glyph, Action run, Action runAdmin)
+        /// <summary>Runs until the queue is empty. Every image it makes is frozen, so any thread may draw it.</summary>
+        private void IconLoop()
+        {
+            while (true)
+            {
+                AppEntry app;
+                lock (iconQueue)
+                {
+                    if (iconQueue.Count == 0)
+                    {
+                        iconWorker = false;
+                        return;
+                    }
+                    app = iconQueue.Dequeue();
+                }
+                ImageSource icon = null;
+                try
+                {
+                    icon = ShellLaunch.Icon(app);
+                }
+                catch (Exception ex)
+                {
+                    Log.Error("launcher", ex);
+                }
+                string key = app.Key;
+                dispatcher.BeginInvoke(new Action(delegate
+                {
+                    icons[key] = icon;              // a miss is remembered too
+                    lock (iconQueue) iconPending.Remove(key);
+                    foreach (KeyValuePair<string, Image> row in rowIcons)
+                    {
+                        if (string.Equals(row.Key, key, StringComparison.OrdinalIgnoreCase)) ShowIcon(row.Value, icon);
+                    }
+                }));
+            }
+        }
+
+        /// <summary>The icon in place, or the generic app glyph beside it when there is none.</summary>
+        private static void ShowIcon(Image image, ImageSource icon)
+        {
+            image.Source = icon;
+            image.Visibility = icon != null ? Visibility.Visible : Visibility.Collapsed;
+            Grid holder = image.Parent as Grid;
+            if (holder != null && holder.Children.Count > 1)
+            {
+                holder.Children[1].Visibility = icon != null ? Visibility.Collapsed : Visibility.Visible;
+            }
+        }
+
+        /// <param name="app">The app whose icon the row shows; null for a row with only a glyph.</param>
+        private void AddRow(string title, string kind, AppEntry app, string glyph, Action run, Action runAdmin)
         {
             DockPanel row = new DockPanel();
 
-            FrameworkElement picture;
-            if (icon != null)
+            Grid picture = new Grid();
+            Image img = new Image();
+            RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
+            TextBlock g = new TextBlock();
+            g.Text = glyph ?? "\uE71D";
+            g.FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
+            g.FontSize = 20;
+            g.TextAlignment = TextAlignment.Center;
+            g.VerticalAlignment = VerticalAlignment.Center;
+            g.Foreground = (Brush)window.Resources["Text2"];
+            picture.Children.Add(img);
+            picture.Children.Add(g);
+            if (app == null)
             {
-                Image img = new Image();
-                img.Source = icon;
-                RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-                picture = img;
+                img.Visibility = Visibility.Collapsed;
             }
             else
             {
-                TextBlock g = new TextBlock();
-                g.Text = glyph ?? "\uE71D";
-                g.FontFamily = new FontFamily("Segoe Fluent Icons, Segoe MDL2 Assets");
-                g.FontSize = 20;
-                g.TextAlignment = TextAlignment.Center;
-                g.VerticalAlignment = VerticalAlignment.Center;
-                g.Foreground = (Brush)window.Resources["Text2"];
-                picture = g;
+                ImageSource icon;
+                if (icons.TryGetValue(app.Key, out icon))
+                {
+                    ShowIcon(img, icon);
+                }
+                else
+                {
+                    // Blank until it arrives, which is usually before the
+                    // next frame; the glyph would only flash.
+                    g.Visibility = Visibility.Collapsed;
+                    RequestIcon(app);
+                }
+                rowIcons.Add(new KeyValuePair<string, Image>(app.Key, img));
             }
             picture.Width = 28;
             picture.Height = 28;
@@ -452,7 +622,7 @@ namespace Nilam
           <TextBlock x:Name=""Hint"" Text=""Search apps"" FontSize=""20"" Foreground=""__TEXT3__""
                      VerticalAlignment=""Center"" Margin=""3,0,0,0"" IsHitTestVisible=""False""/>
           <TextBox x:Name=""Query"" FontSize=""20"" Foreground=""__TEXT__"" CaretBrush=""__TEXT__""
-                   Background=""Transparent"" BorderThickness=""0"" VerticalContentAlignment=""Center""
+                   Background=""Transparent"" BorderThickness=""0"" VerticalContentAlignment=""Center"" MaxLength=""200""
                    SelectionBrush=""#FF4CC2FF"" AutomationProperties.Name=""Search apps""/>
         </Grid>
       </DockPanel>
