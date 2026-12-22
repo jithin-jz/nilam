@@ -1,0 +1,16 @@
+[package]
+name = "nilam-core"
+description = "What Nilam decides, without any windows: layout, clocks, settings, weather, app search"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+unicode-general-category.workspace = true
+windows = { workspace = true, features = ["Win32_Foundation", "Win32_Globalization"] }
+
+[lints]
+workspace = true

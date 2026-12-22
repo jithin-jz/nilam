@@ -1,0 +1,53 @@
+visual studio code	vsc	0	visual	studio	code
+visual studio 2022	vs2	0	visual	studio	2022
+visual studio installer	vsi	0	visual	studio	installer
+microsoft edge	me	0	microsoft	edge
+google chrome	gc	0	google	chrome
+firefox	f	0	firefox
+notepad	n	0	notepad
+notepad++	n	0	notepad
+steps recorder	sr	0	steps	recorder
+calculator	c	0	calculator
+calendar	c	0	calendar
+control panel	cp	0	control	panel
+command prompt	cp	0	command	prompt
+windows powershell	wp	0	windows	powershell
+powershell 7 (x64)	p7x	0	powershell	7	x64
+powershell 7 (x86)	p7x	0	powershell	7	x86
+terminal	t	0	terminal
+uninstall notepad++	un	1	uninstall	notepad
+uninst helper	uh	1	uninst	helper
+7-zip file manager	7zfm	0	7	zip	file	manager
+paint	p	0	paint
+paint 3d	p3	0	paint	3d
+photos	p	0	photos
+spotify	s	0	spotify
+slack	s	0	slack
+snipping tool	st	0	snipping	tool
+task manager	tm	0	task	manager
+recovery drive	rd	0	recovery	drive
+recoverydrive	r	0	recoverydrive
+\u0d28\u0d3f\u0d32\u0d02	\u0d28\u0d32	0	\u0d28	\u0d32
+\u00e9diteur	\u00e9	0	\u00e9diteur
+\u0130stanbul kart	\u0130k	0	\u0130stanbul	kart
+strasse	s	0	strasse
+stra\u00dfe	s	0	stra\u00dfe
+\u03c3\u03b1\u03c3	\u03c3	0	\u03c3\u03b1\u03c3
+\ud83d\ude00 emoji panel	ep	0	emoji	panel
+---	-	0	---
+	 	0	 
+ 	 	0	 
+a	a	0	a
+a	a	0	a
+o\u2019reilly	or	0	o	reilly
+caf\u00e9 au lait	cal	0	caf\u00e9	au	lait
+cafe\u0301	c	0	cafe
+x\u00b2 solver	xs	0	x	solver
+\u2177 eight	e	0	eight
+\u4e2d\u6587 \u8f93\u5165\u6cd5	\u4e2d\u8f93	0	\u4e2d\u6587	\u8f93\u5165\u6cd5
+wi-fi	wf	0	wi	fi
+c++ tools	ct	0	c	tools
+.net	n	0	net
+git gui	gg	0	git	gui
+git bash	gb	0	git	bash
+git cmd	gc	0	git	cmd

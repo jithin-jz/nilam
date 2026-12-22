@@ -1,0 +1,19 @@
+[package]
+name = "nilam-net"
+description = "Small downloads and their checksums, for the app and the nilam command"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Networking_WinHttp",
+    "Win32_Security_Cryptography",
+] }
+
+[lints]
+workspace = true

@@ -1,0 +1,4 @@
+bin.name = "Oracle"
+args = ["age"]
+status.code = 0
+fs.sandbox = true

@@ -1,0 +1,66 @@
+Notepad	StartMenuExperienceHost.exe
+Notepad	searchhost.EXE
+Notepad	SearchApp.exe
+Notepad	explorer.exe
+Notepad	
+Notepad	\N
+Progman	StartMenuExperienceHost.exe
+Progman	searchhost.EXE
+Progman	SearchApp.exe
+Progman	explorer.exe
+Progman	
+Progman	\N
+progman	StartMenuExperienceHost.exe
+progman	searchhost.EXE
+progman	SearchApp.exe
+progman	explorer.exe
+progman	
+progman	\N
+WorkerW	StartMenuExperienceHost.exe
+WorkerW	searchhost.EXE
+WorkerW	SearchApp.exe
+WorkerW	explorer.exe
+WorkerW	
+WorkerW	\N
+Shell_TrayWnd	StartMenuExperienceHost.exe
+Shell_TrayWnd	searchhost.EXE
+Shell_TrayWnd	SearchApp.exe
+Shell_TrayWnd	explorer.exe
+Shell_TrayWnd	
+Shell_TrayWnd	\N
+Windows.UI.Core.CoreWindow	StartMenuExperienceHost.exe
+Windows.UI.Core.CoreWindow	searchhost.EXE
+Windows.UI.Core.CoreWindow	SearchApp.exe
+Windows.UI.Core.CoreWindow	explorer.exe
+Windows.UI.Core.CoreWindow	
+Windows.UI.Core.CoreWindow	\N
+XamlExplorerHostIslandWindow	StartMenuExperienceHost.exe
+XamlExplorerHostIslandWindow	searchhost.EXE
+XamlExplorerHostIslandWindow	SearchApp.exe
+XamlExplorerHostIslandWindow	explorer.exe
+XamlExplorerHostIslandWindow	
+XamlExplorerHostIslandWindow	\N
+NotifyIconOverflowWindow	StartMenuExperienceHost.exe
+NotifyIconOverflowWindow	searchhost.EXE
+NotifyIconOverflowWindow	SearchApp.exe
+NotifyIconOverflowWindow	explorer.exe
+NotifyIconOverflowWindow	
+NotifyIconOverflowWindow	\N
+ApplicationFrameWindow	StartMenuExperienceHost.exe
+ApplicationFrameWindow	searchhost.EXE
+ApplicationFrameWindow	SearchApp.exe
+ApplicationFrameWindow	explorer.exe
+ApplicationFrameWindow	
+ApplicationFrameWindow	\N
+	StartMenuExperienceHost.exe
+	searchhost.EXE
+	SearchApp.exe
+	explorer.exe
+	
+	\N
+\N	StartMenuExperienceHost.exe
+\N	searchhost.EXE
+\N	SearchApp.exe
+\N	explorer.exe
+\N	
+\N	\N

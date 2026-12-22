@@ -1,0 +1,32 @@
+[package]
+name = "nilam-cli"
+description = "The nilam command: version, update, install, uninstall"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+# Installed as bin\cli\nilam.exe. It cannot have that name here: file names on
+# Windows ignore case, and the app is Nilam.exe in the same folder.
+[[bin]]
+name = "nilam-cli"
+path = "src/main.rs"
+
+[dependencies]
+nilam-core.workspace = true
+nilam-net.workspace = true
+windows = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_System_SystemInformation",
+    "Win32_UI_Shell",
+    "Win32_UI_WindowsAndMessaging",
+] }
+
+[build-dependencies]
+winresource = { version = "0.1", default-features = false }
+
+[lints]
+workspace = true

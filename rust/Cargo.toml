@@ -1,0 +1,40 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "3.0.0-alpha.1"
+edition = "2024"
+rust-version = "1.90"
+license = "MIT"
+repository = "https://github.com/jithin-jz/nilam"
+publish = false
+
+[workspace.dependencies]
+nilam-core = { path = "crates/nilam-core" }
+nilam-net = { path = "crates/nilam-net" }
+unicode-general-category = "1.1"
+windows = "0.101"
+
+[workspace.lints.rust]
+# Allowed one module at a time, where Windows is called.
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+format_collect = "allow"
+unnecessary_wraps = "allow"
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+dbg_macro = "deny"
+
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
+strip = true

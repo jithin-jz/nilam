@@ -1,0 +1,293 @@
+\N
+\N	shortcut:c:\u005ca.lnk
+
+	shortcut:c:\u005ca.lnk
+ 
+ 	shortcut:c:\u005ca.lnk
+null
+null	shortcut:c:\u005ca.lnk
+{}
+{}	shortcut:c:\u005ca.lnk
+[]
+[]	shortcut:c:\u005ca.lnk
+[1]
+[1]	shortcut:c:\u005ca.lnk
+1
+1	shortcut:c:\u005ca.lnk
+"x"
+"x"	shortcut:c:\u005ca.lnk
+{
+{	shortcut:c:\u005ca.lnk
+}
+}	shortcut:c:\u005ca.lnk
+{,}
+{,}	shortcut:c:\u005ca.lnk
+{"a"}
+{"a"}	shortcut:c:\u005ca.lnk
+{"a":}
+{"a":}	shortcut:c:\u005ca.lnk
+{"a":1,}
+{"a":1,}	shortcut:c:\u005ca.lnk
+{"a":1}x
+{"a":1}x	shortcut:c:\u005ca.lnk
+{"a":1}  
+{"a":1}  	shortcut:c:\u005ca.lnk
+\ufeff{}
+\ufeff{}	shortcut:c:\u005ca.lnk
+\ufeff
+\ufeff	shortcut:c:\u005ca.lnk
+{a:1}
+{a:1}	shortcut:c:\u005ca.lnk
+{'a':'b'}
+{'a':'b'}	shortcut:c:\u005ca.lnk
+{"a":'it\u005c's'}
+{"a":'it\u005c's'}	shortcut:c:\u005ca.lnk
+{"a":"\u005cx"}
+{"a":"\u005cx"}	shortcut:c:\u005ca.lnk
+{"a":"\u005cu00e9\u005cn\u005c/"}
+{"a":"\u005cu00e9\u005cn\u005c/"}	shortcut:c:\u005ca.lnk
+{"a":"\u005cu00"}
+{"a":"\u005cu00"}	shortcut:c:\u005ca.lnk
+{"a":"unterminated
+{"a":"unterminated	shortcut:c:\u005ca.lnk
+{"a":[1,2,]}
+{"a":[1,2,]}	shortcut:c:\u005ca.lnk
+{"a":[1 2]}
+{"a":[1 2]}	shortcut:c:\u005ca.lnk
+{"a":[}
+{"a":[}	shortcut:c:\u005ca.lnk
+{"a":tru}
+{"a":tru}	shortcut:c:\u005ca.lnk
+{"a":True}
+{"a":True}	shortcut:c:\u005ca.lnk
+{"a":-}
+{"a":-}	shortcut:c:\u005ca.lnk
+{:1}
+{:1}	shortcut:c:\u005ca.lnk
+{"a":1 "b":2}
+{"a":1 "b":2}	shortcut:c:\u005ca.lnk
+{"a":{"b":{}}}
+{"a":{"b":{}}}	shortcut:c:\u005ca.lnk
+{"a":"\u005cud83d"}
+{"a":"\u005cud83d"}	shortcut:c:\u005ca.lnk
+{"a":"\u005c/Date(0)\u005c/"}
+{"a":"\u005c/Date(0)\u005c/"}	shortcut:c:\u005ca.lnk
+nope
+nope	shortcut:c:\u005ca.lnk
+{"__type":"x","cardOpacity":55}
+{"__type":"x","cardOpacity":55}	shortcut:c:\u005ca.lnk
+[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]	shortcut:c:\u005ca.lnk
+[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]
+[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]	shortcut:c:\u005ca.lnk
+{"a":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}
+{"a":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}	shortcut:c:\u005ca.lnk
+// c\u000a{}
+// c\u000a{}	shortcut:c:\u005ca.lnk
+{"a":1,"a":2}
+{"a":1,"a":2}	shortcut:c:\u005ca.lnk
+{null:1}
+{null:1}	shortcut:c:\u005ca.lnk
+{"a":+1}
+{"a":+1}	shortcut:c:\u005ca.lnk
+{"a":\u0661}
+{"a":\u0661}	shortcut:c:\u005ca.lnk
+{ \u00a0 }
+{ \u00a0 }	shortcut:c:\u005ca.lnk
+{"launches":{"a":0}}	A
+{"launches":{"a":1}}	A
+{"launches":{"a":40}}	A
+{"launches":{"a":39}}	A
+{"launches":{"a":100}}	A
+{"launches":{"a":101}}	A
+{"launches":{"a":55.5}}	A
+{"launches":{"a":54.5}}	A
+{"launches":{"a":80.49}}	A
+{"launches":{"a":-5}}	A
+{"launches":{"a":1e2}}	A
+{"launches":{"a":6E1}}	A
+{"launches":{"a":1e400}}	A
+{"launches":{"a":-1e400}}	A
+{"launches":{"a":NaN}}	A
+{"launches":{"a":Infinity}}	A
+{"launches":{"a":007}}	A
+{"launches":{"a":.5}}	A
+{"launches":{"a":5.}}	A
+{"launches":{"a":99999999999}}	A
+{"launches":{"a":99999999999999999999999}}	A
+{"launches":{"a":99999999999999999999999999999999999}}	A
+{"launches":{"a":4294967296}}	A
+{"launches":{"a":"60"}}	A
+{"launches":{"a":true}}	A
+{"launches":{"a":null}}	A
+{"launches":{"a":[60]}}	A
+{"launches":{"a":{}}}	A
+{"launches":{"a":60.0000000000000000000000000001}}	A
+{"launches":{"a":1_0}}	A
+{"launches":{"a":1.2.3}}	A
+{"launches":{"a":--1}}	A
+{"launches":{"a":1-1}}	A
+{"launches":{"a":0.99}}	A
+{"launches":{"a":1.99}}	A
+{"launches":{"a":999999.5}}	A
+{"launches":{"a":1000000}}	A
+{"launches":{"a":1000001}}	A
+{"launches":null}
+{"launches":[]}
+{"launches":[1]}
+{"launches":5}
+{"launches":"x"}
+{"launches":{}}
+{"Launches":{"a":3}}
+{"launches":{"a":1},"launches":{"b":2}}
+{"launches":{"\u005cu0131":33,"\u005cu00e9":34,"program:\u005cu0d28\u005cu0d3f.exe":28,"shortcut:c:\u005c\u005ca.lnk":24,"":15,"i":10}}		\u00c9		\u00e9
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":32,"\u005cu00c9":24,"\u005cu0131":14,"\u005cu03c3":20,"packaged:x_8wekyb3d8bbwe!app":31,"\u005cu03c2":38}}	\u03c2	packaged:x_8wekyb3d8bbwe!app
+{"launches":{"":21,"STRASSE":37,"\u005cu0131":5,"packaged:x_8wekyb3d8bbwe!app":6,"shortcut:c:\u005c\u005ca.lnk":28,"\u005cu00e9":21}}
+{"launches":{"i":14,"":33,"\u005cu03c2":28,"SHORTCUT:C:\u005c\u005cA.LNK":27,"a'b<c>&d":8,"\u005cu00e9":1}}
+{"launches":{"a'b<c>&d":9,"SHORTCUT:C:\u005c\u005cA.LNK":18,"\u005cu03c2":36,"packaged:x_8wekyb3d8bbwe!app":25,"\u005cu0131":9,"stra\u005cu00dfe":23}}	stra\u00dfe	program:\u0d28\u0d3f.exe	\u03c2
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":28,"program:\u005cu0d28\u005cu0d3f.exe":11,"\u005cu00e9":12,"\u005cu00c9":29,"stra\u005cu00dfe":31,"SHORTCUT:C:\u005c\u005cA.LNK":28}}	
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":33,"SHORTCUT:C:\u005c\u005cA.LNK":9,"":36,"packaged:x_8wekyb3d8bbwe!app":10,"i":20,"\u005cu0131":13}}	program:\u0d28\u0d3f.exe	packaged:x_8wekyb3d8bbwe!app
+{"launches":{"\u005cu03c3":19,"a'b<c>&d":27,"\u005cu0131":34,"program:\u005cu0d28\u005cu0d3f.exe":6,"STRASSE":13,"stra\u005cu00dfe":18}}	a'b<c>&d	
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":24,"a'b<c>&d":10,"stra\u005cu00dfe":12,"SHORTCUT:C:\u005c\u005cA.LNK":36,"\u005cu03c2":10,"\u005cu03c3":24}}	a'b<c>&d	packaged:x_8wekyb3d8bbwe!app	\u03c2	packaged:x_8wekyb3d8bbwe!app	packaged:x_8wekyb3d8bbwe!app
+{"launches":{"":14,"\u005cu03c2":10,"packaged:x_8wekyb3d8bbwe!app":22,"shortcut:c:\u005c\u005ca.lnk":21,"stra\u005cu00dfe":33,"\u005cu0131":2}}	packaged:x_8wekyb3d8bbwe!app		shortcut:c:\u005ca.lnk
+{"launches":{"\u005cu03c3":7,"STRASSE":0,"stra\u005cu00dfe":30,"\u005cu03c2":34,"\u005cu0131":25,"a'b<c>&d":13}}	program:\u0d28\u0d3f.exe
+{"launches":{"packaged:x_8wekyb3d8bbwe!app":30,"STRASSE":10,"\u005cu00e9":17,"\u005cu03c3":15,"SHORTCUT:C:\u005c\u005cA.LNK":4,"program:\u005cu0d28\u005cu0d3f.exe":26}}
+{"launches":{"i":14,"":0,"\u005cu03c3":18,"\u005cu00c9":8,"\u005cu00e9":17,"program:\u005cu0d28\u005cu0d3f.exe":0}}		shortcut:c:\u005ca.lnk	i	packaged:x_8wekyb3d8bbwe!app	
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":7,"\u005cu0131":37,"stra\u005cu00dfe":35,"\u005cu03c3":29,"":32,"program:\u005cu0d28\u005cu0d3f.exe":16}}	stra\u00dfe		\u03c2
+{"launches":{"\u005cu03c3":26,"\u005cu03c2":15,"STRASSE":33,"program:\u005cu0d28\u005cu0d3f.exe":23,"stra\u005cu00dfe":12,"SHORTCUT:C:\u005c\u005cA.LNK":24}}	a'b<c>&d
+{"launches":{"STRASSE":0,"\u005cu03c2":26,"\u005cu03c3":23,"packaged:x_8wekyb3d8bbwe!app":30,"program:\u005cu0d28\u005cu0d3f.exe":38,"i":4}}	\u00c9	\u03c3	a'b<c>&d	SHORTCUT:C:\u005cA.LNK	i
+{"launches":{"stra\u005cu00dfe":12,"STRASSE":2,"\u005cu03c3":6,"packaged:x_8wekyb3d8bbwe!app":21,"a'b<c>&d":10,"SHORTCUT:C:\u005c\u005cA.LNK":39}}	SHORTCUT:C:\u005cA.LNK	\u00c9	\u00c9	\u03c2	a'b<c>&d
+{"launches":{"":3,"SHORTCUT:C:\u005c\u005cA.LNK":10,"\u005cu03c2":8,"STRASSE":6,"\u005cu00e9":23,"i":30}}	stra\u00dfe
+{"launches":{"i":18,"\u005cu00c9":33,"":25,"stra\u005cu00dfe":33,"SHORTCUT:C:\u005c\u005cA.LNK":37,"program:\u005cu0d28\u005cu0d3f.exe":13}}	\u03c2	\u0131	\u03c3
+{"launches":{"":15,"shortcut:c:\u005c\u005ca.lnk":27,"\u005cu03c3":33,"packaged:x_8wekyb3d8bbwe!app":14,"STRASSE":30,"i":1}}	\u03c3	SHORTCUT:C:\u005cA.LNK	program:\u0d28\u0d3f.exe	\u00e9	STRASSE
+{"launches":{"stra\u005cu00dfe":15,"\u005cu00e9":5,"":5,"\u005cu03c2":24,"SHORTCUT:C:\u005c\u005cA.LNK":32,"program:\u005cu0d28\u005cu0d3f.exe":21}}	
+{"launches":{"\u005cu03c2":30,"SHORTCUT:C:\u005c\u005cA.LNK":31,"stra\u005cu00dfe":4,"packaged:x_8wekyb3d8bbwe!app":5,"\u005cu00c9":21,"i":28}}	\u03c2	STRASSE	program:\u0d28\u0d3f.exe	i
+{"launches":{"stra\u005cu00dfe":13,"program:\u005cu0d28\u005cu0d3f.exe":8,"SHORTCUT:C:\u005c\u005cA.LNK":22,"\u005cu00c9":25,"shortcut:c:\u005c\u005ca.lnk":10,"STRASSE":34}}	\u00c9
+{"launches":{"STRASSE":27,"stra\u005cu00dfe":16,"\u005cu03c3":1,"a'b<c>&d":19,"SHORTCUT:C:\u005c\u005cA.LNK":12,"":16}}	shortcut:c:\u005ca.lnk	STRASSE	\u00c9	stra\u00dfe
+{"launches":{"\u005cu03c2":28,"shortcut:c:\u005c\u005ca.lnk":19,"":30,"program:\u005cu0d28\u005cu0d3f.exe":11,"stra\u005cu00dfe":14,"SHORTCUT:C:\u005c\u005cA.LNK":10}}	\u03c2
+{"launches":{"":19,"STRASSE":19,"\u005cu00c9":12,"SHORTCUT:C:\u005c\u005cA.LNK":38,"\u005cu03c3":23,"\u005cu03c2":32}}	STRASSE	SHORTCUT:C:\u005cA.LNK
+{"launches":{"\u005cu00c9":3,"a'b<c>&d":34,"program:\u005cu0d28\u005cu0d3f.exe":23,"\u005cu03c3":29,"":26,"SHORTCUT:C:\u005c\u005cA.LNK":23}}	\u00c9	stra\u00dfe	SHORTCUT:C:\u005cA.LNK
+{"launches":{"STRASSE":22,"\u005cu03c3":34,"packaged:x_8wekyb3d8bbwe!app":32,"":11,"\u005cu0131":22,"program:\u005cu0d28\u005cu0d3f.exe":19}}	program:\u0d28\u0d3f.exe	\u03c3
+{"launches":{"i":2,"program:\u005cu0d28\u005cu0d3f.exe":10,"shortcut:c:\u005c\u005ca.lnk":16,"stra\u005cu00dfe":35,"packaged:x_8wekyb3d8bbwe!app":0,"":25}}
+{"launches":{"\u005cu00e9":36,"i":35,"packaged:x_8wekyb3d8bbwe!app":29,"":15,"SHORTCUT:C:\u005c\u005cA.LNK":0,"\u005cu03c2":33}}
+{"launches":{"stra\u005cu00dfe":28,"":3,"STRASSE":23,"\u005cu03c2":1,"i":10,"packaged:x_8wekyb3d8bbwe!app":18}}	
+{"launches":{"\u005cu00c9":6,"packaged:x_8wekyb3d8bbwe!app":11,"i":3,"shortcut:c:\u005c\u005ca.lnk":29,"program:\u005cu0d28\u005cu0d3f.exe":38,"\u005cu03c2":2}}	STRASSE	SHORTCUT:C:\u005cA.LNK	\u03c3	\u00c9
+{"launches":{"\u005cu03c2":1,"\u005cu00e9":23,"\u005cu03c3":13,"program:\u005cu0d28\u005cu0d3f.exe":20,"\u005cu0131":19,"":3}}	stra\u00dfe	i	\u03c3
+{"launches":{"":22,"\u005cu00c9":18,"stra\u005cu00dfe":33,"packaged:x_8wekyb3d8bbwe!app":37,"i":16,"\u005cu0131":18}}	SHORTCUT:C:\u005cA.LNK
+{"launches":{"\u005cu03c3":7,"SHORTCUT:C:\u005c\u005cA.LNK":37,"\u005cu0131":20,"\u005cu03c2":1,"shortcut:c:\u005c\u005ca.lnk":4,"a'b<c>&d":17}}
+{"launches":{"stra\u005cu00dfe":13,"STRASSE":32,"\u005cu03c2":22,"packaged:x_8wekyb3d8bbwe!app":4,"a'b<c>&d":24,"i":25}}	STRASSE
+{"launches":{"i":36,"program:\u005cu0d28\u005cu0d3f.exe":9,"\u005cu00e9":19,"SHORTCUT:C:\u005c\u005cA.LNK":4,"\u005cu03c2":2,"\u005cu00c9":7}}
+{"launches":{"STRASSE":35,"\u005cu03c2":24,"packaged:x_8wekyb3d8bbwe!app":19,"shortcut:c:\u005c\u005ca.lnk":23,"\u005cu00c9":17,"\u005cu0131":36}}
+{"launches":{"\u005cu03c3":20,"i":34,"shortcut:c:\u005c\u005ca.lnk":15,"a'b<c>&d":11,"\u005cu00e9":5,"":29}}	i	packaged:x_8wekyb3d8bbwe!app	shortcut:c:\u005ca.lnk
+{"launches":{"\u005cu00e9":28,"a'b<c>&d":12,"\u005cu03c2":35,"stra\u005cu00dfe":7,"\u005cu00c9":33,"":26}}	\u00e9	program:\u0d28\u0d3f.exe
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":12,"shortcut:c:\u005c\u005ca.lnk":11,"stra\u005cu00dfe":2,"STRASSE":28,"\u005cu03c3":32,"":20}}		program:\u0d28\u0d3f.exe
+{"launches":{"packaged:x_8wekyb3d8bbwe!app":33,"stra\u005cu00dfe":22,"":27,"\u005cu00e9":36,"\u005cu0131":33,"STRASSE":28}}
+{"launches":{"\u005cu00c9":5,"packaged:x_8wekyb3d8bbwe!app":31,"":10,"\u005cu00e9":28,"shortcut:c:\u005c\u005ca.lnk":11,"\u005cu03c2":5}}		packaged:x_8wekyb3d8bbwe!app	shortcut:c:\u005ca.lnk	SHORTCUT:C:\u005cA.LNK
+{"launches":{"i":33,"\u005cu00c9":6,"packaged:x_8wekyb3d8bbwe!app":38,"":1,"program:\u005cu0d28\u005cu0d3f.exe":7,"\u005cu0131":8}}	\u03c3	\u00c9	\u00c9	packaged:x_8wekyb3d8bbwe!app	shortcut:c:\u005ca.lnk
+{"launches":{"a'b<c>&d":29,"\u005cu00c9":15,"SHORTCUT:C:\u005c\u005cA.LNK":10,"program:\u005cu0d28\u005cu0d3f.exe":34,"\u005cu00e9":7,"\u005cu03c2":29}}	shortcut:c:\u005ca.lnk		stra\u00dfe	\u0131	STRASSE
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":33,"\u005cu0131":8,"SHORTCUT:C:\u005c\u005cA.LNK":10,"i":25,"":13,"stra\u005cu00dfe":5}}	stra\u00dfe	\u03c2	STRASSE		shortcut:c:\u005ca.lnk
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":12,"SHORTCUT:C:\u005c\u005cA.LNK":2,"a'b<c>&d":21,"\u005cu00c9":14,"\u005cu00e9":16,"stra\u005cu00dfe":24}}		\u0131	\u0131	\u03c2
+{"launches":{"\u005cu0131":16,"\u005cu00c9":7,"shortcut:c:\u005c\u005ca.lnk":12,"\u005cu03c2":2,"SHORTCUT:C:\u005c\u005cA.LNK":11,"packaged:x_8wekyb3d8bbwe!app":22}}	STRASSE	\u03c3	packaged:x_8wekyb3d8bbwe!app	shortcut:c:\u005ca.lnk	\u00c9
+{"launches":{"i":26,"packaged:x_8wekyb3d8bbwe!app":4,"\u005cu0131":29,"\u005cu00e9":2,"program:\u005cu0d28\u005cu0d3f.exe":33,"\u005cu03c3":19}}	STRASSE		SHORTCUT:C:\u005cA.LNK	SHORTCUT:C:\u005cA.LNK
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":20,"shortcut:c:\u005c\u005ca.lnk":0,"\u005cu00c9":23,"stra\u005cu00dfe":27,"STRASSE":7,"i":5}}
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":34,"a'b<c>&d":4,"\u005cu03c2":1,"program:\u005cu0d28\u005cu0d3f.exe":34,"\u005cu03c3":5,"STRASSE":14}}
+{"launches":{"\u005cu03c3":29,"":27,"program:\u005cu0d28\u005cu0d3f.exe":4,"i":34,"a'b<c>&d":27,"\u005cu00c9":28}}	a'b<c>&d	SHORTCUT:C:\u005cA.LNK	\u03c2
+{"launches":{"i":38,"SHORTCUT:C:\u005c\u005cA.LNK":21,"\u005cu00c9":2,"a'b<c>&d":11,"\u005cu00e9":0,"packaged:x_8wekyb3d8bbwe!app":28}}	i
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":14,"\u005cu0131":14,"i":18,"\u005cu03c3":9,"stra\u005cu00dfe":12,"\u005cu00c9":10}}	\u0131	a'b<c>&d	packaged:x_8wekyb3d8bbwe!app
+{"launches":{"STRASSE":18,"program:\u005cu0d28\u005cu0d3f.exe":0,"SHORTCUT:C:\u005c\u005cA.LNK":6,"packaged:x_8wekyb3d8bbwe!app":27,"\u005cu00e9":22,"stra\u005cu00dfe":21}}	packaged:x_8wekyb3d8bbwe!app
+{"launches":{"i":16,"program:\u005cu0d28\u005cu0d3f.exe":29,"a'b<c>&d":28,"\u005cu03c3":1,"stra\u005cu00dfe":21,"shortcut:c:\u005c\u005ca.lnk":10}}	packaged:x_8wekyb3d8bbwe!app	\u03c3	i	shortcut:c:\u005ca.lnk	program:\u0d28\u0d3f.exe
+{"launches":{"STRASSE":5,"\u005cu0131":12,"i":4,"SHORTCUT:C:\u005c\u005cA.LNK":29,"\u005cu03c2":15,"a'b<c>&d":1}}
+{"launches":{"a'b<c>&d":23,"packaged:x_8wekyb3d8bbwe!app":26,"STRASSE":31,"\u005cu00e9":7,"":1,"\u005cu0131":26}}	shortcut:c:\u005ca.lnk	\u03c2
+{"launches":{"":19,"\u005cu03c2":9,"SHORTCUT:C:\u005c\u005cA.LNK":18,"STRASSE":20,"\u005cu00c9":3,"\u005cu03c3":32}}		packaged:x_8wekyb3d8bbwe!app	\u03c3	\u03c2
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":10,"packaged:x_8wekyb3d8bbwe!app":33,"\u005cu00e9":1,"\u005cu0131":13,"STRASSE":25,"SHORTCUT:C:\u005c\u005cA.LNK":37}}	a'b<c>&d	shortcut:c:\u005ca.lnk	packaged:x_8wekyb3d8bbwe!app	\u00c9
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":3,"":30,"\u005cu03c3":38,"i":6,"\u005cu0131":13,"shortcut:c:\u005c\u005ca.lnk":0}}	\u0131	STRASSE
+{"launches":{"\u005cu00e9":11,"SHORTCUT:C:\u005c\u005cA.LNK":39,"stra\u005cu00dfe":22,"STRASSE":17,"\u005cu0131":36,"\u005cu03c2":32}}	STRASSE	packaged:x_8wekyb3d8bbwe!app
+{"launches":{"\u005cu0131":19,"program:\u005cu0d28\u005cu0d3f.exe":39,"\u005cu03c3":22,"stra\u005cu00dfe":20,"\u005cu03c2":18,"a'b<c>&d":22}}
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":15,"\u005cu00e9":15,"i":37,"shortcut:c:\u005c\u005ca.lnk":33,"\u005cu00c9":25,"SHORTCUT:C:\u005c\u005cA.LNK":27}}
+{"launches":{"":37,"i":12,"\u005cu00e9":22,"\u005cu03c3":17,"\u005cu03c2":6,"shortcut:c:\u005c\u005ca.lnk":1}}
+{"launches":{"stra\u005cu00dfe":35,"":3,"\u005cu0131":25,"\u005cu00c9":33,"shortcut:c:\u005c\u005ca.lnk":30,"\u005cu03c3":15}}	shortcut:c:\u005ca.lnk	shortcut:c:\u005ca.lnk	\u0131	\u0131	STRASSE
+{"launches":{"a'b<c>&d":3,"\u005cu00c9":2,"":22,"program:\u005cu0d28\u005cu0d3f.exe":29,"SHORTCUT:C:\u005c\u005cA.LNK":24,"\u005cu03c3":34}}	shortcut:c:\u005ca.lnk	
+{"launches":{"STRASSE":16,"a'b<c>&d":23,"":21,"\u005cu03c3":27,"SHORTCUT:C:\u005c\u005cA.LNK":4,"program:\u005cu0d28\u005cu0d3f.exe":0}}	\u0131	stra\u00dfe
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":30,"\u005cu00e9":23,"a'b<c>&d":17,"":22,"shortcut:c:\u005c\u005ca.lnk":22,"packaged:x_8wekyb3d8bbwe!app":9}}	\u00c9	shortcut:c:\u005ca.lnk	stra\u00dfe	shortcut:c:\u005ca.lnk
+{"launches":{"packaged:x_8wekyb3d8bbwe!app":33,"STRASSE":28,"i":20,"shortcut:c:\u005c\u005ca.lnk":6,"stra\u005cu00dfe":28,"":5}}	i	\u03c3	\u00c9	\u00c9	\u0131
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":39,"":10,"shortcut:c:\u005c\u005ca.lnk":16,"STRASSE":14,"stra\u005cu00dfe":13,"a'b<c>&d":16}}	SHORTCUT:C:\u005cA.LNK	program:\u0d28\u0d3f.exe
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":15,"\u005cu03c2":16,"STRASSE":2,"\u005cu0131":26,"stra\u005cu00dfe":27,"":27}}	STRASSE	\u03c2	packaged:x_8wekyb3d8bbwe!app	\u00c9	a'b<c>&d
+{"launches":{"i":4,"stra\u005cu00dfe":36,"packaged:x_8wekyb3d8bbwe!app":6,"\u005cu03c3":3,"\u005cu00e9":22,"SHORTCUT:C:\u005c\u005cA.LNK":21}}		\u00c9	shortcut:c:\u005ca.lnk
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":7,"\u005cu03c3":22,"":5,"\u005cu0131":34,"\u005cu00c9":9,"\u005cu00e9":8}}	\u00e9	\u00e9	a'b<c>&d	\u03c3
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":37,"STRASSE":35,"\u005cu00e9":12,"a'b<c>&d":1,"\u005cu00c9":11,"\u005cu03c2":17}}	\u03c2
+{"launches":{"STRASSE":37,"\u005cu0131":38,"stra\u005cu00dfe":30,"SHORTCUT:C:\u005c\u005cA.LNK":1,"shortcut:c:\u005c\u005ca.lnk":0,"\u005cu03c3":19}}	\u00e9	STRASSE	shortcut:c:\u005ca.lnk
+{"launches":{"\u005cu00e9":20,"SHORTCUT:C:\u005c\u005cA.LNK":15,"packaged:x_8wekyb3d8bbwe!app":19,"stra\u005cu00dfe":19,"i":20,"shortcut:c:\u005c\u005ca.lnk":10}}	\u00e9
+{"launches":{"STRASSE":28,"":25,"\u005cu00e9":34,"\u005cu03c3":29,"\u005cu0131":7,"SHORTCUT:C:\u005c\u005cA.LNK":39}}	stra\u00dfe	program:\u0d28\u0d3f.exe	\u03c2	packaged:x_8wekyb3d8bbwe!app	\u03c2
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":20,"\u005cu00e9":13,"packaged:x_8wekyb3d8bbwe!app":34,"i":22,"":32,"\u005cu0131":10}}	packaged:x_8wekyb3d8bbwe!app	stra\u00dfe
+{"launches":{"STRASSE":21,"\u005cu03c3":27,"SHORTCUT:C:\u005c\u005cA.LNK":5,"\u005cu00c9":35,"\u005cu03c2":5,"packaged:x_8wekyb3d8bbwe!app":17}}	\u0131	\u00e9
+{"launches":{"\u005cu03c3":14,"a'b<c>&d":10,"\u005cu0131":4,"":11,"SHORTCUT:C:\u005c\u005cA.LNK":33,"STRASSE":3}}	STRASSE
+{"launches":{"STRASSE":34,"\u005cu00c9":36,"SHORTCUT:C:\u005c\u005cA.LNK":6,"\u005cu03c3":12,"i":6,"stra\u005cu00dfe":2}}	i	stra\u00dfe
+{"launches":{"":2,"\u005cu03c3":2,"\u005cu00e9":15,"\u005cu03c2":20,"shortcut:c:\u005c\u005ca.lnk":1,"program:\u005cu0d28\u005cu0d3f.exe":30}}
+{"launches":{"\u005cu00c9":11,"\u005cu03c2":23,"program:\u005cu0d28\u005cu0d3f.exe":27,"a'b<c>&d":19,"packaged:x_8wekyb3d8bbwe!app":30,"stra\u005cu00dfe":14}}	
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":23,"packaged:x_8wekyb3d8bbwe!app":6,"\u005cu03c2":1,"program:\u005cu0d28\u005cu0d3f.exe":19,"\u005cu03c3":1,"\u005cu0131":37}}	\u0131	\u03c3
+{"launches":{"STRASSE":32,"\u005cu03c3":16,"\u005cu03c2":5,"\u005cu00c9":1,"":35,"shortcut:c:\u005c\u005ca.lnk":39}}	STRASSE	i	SHORTCUT:C:\u005cA.LNK	SHORTCUT:C:\u005cA.LNK	SHORTCUT:C:\u005cA.LNK
+{"launches":{"\u005cu03c3":14,"a'b<c>&d":34,"\u005cu0131":37,"packaged:x_8wekyb3d8bbwe!app":12,"SHORTCUT:C:\u005c\u005cA.LNK":24,"stra\u005cu00dfe":5}}	\u03c2
+{"launches":{"stra\u005cu00dfe":7,"\u005cu00c9":20,"\u005cu03c2":24,"\u005cu03c3":35,"i":12,"":21}}	\u03c3	
+{"launches":{"a'b<c>&d":31,"STRASSE":6,"\u005cu00e9":9,"packaged:x_8wekyb3d8bbwe!app":12,"":11,"stra\u005cu00dfe":22}}	STRASSE	\u00c9	\u03c2
+{"launches":{"i":29,"\u005cu00c9":25,"\u005cu03c2":7,"\u005cu0131":31,"program:\u005cu0d28\u005cu0d3f.exe":5,"\u005cu00e9":31}}	STRASSE	shortcut:c:\u005ca.lnk
+{"launches":{"\u005cu0131":11,"program:\u005cu0d28\u005cu0d3f.exe":14,"packaged:x_8wekyb3d8bbwe!app":33,"\u005cu03c3":7,"":29,"STRASSE":4}}
+{"launches":{"\u005cu0131":20,"":37,"SHORTCUT:C:\u005c\u005cA.LNK":6,"\u005cu03c2":32,"shortcut:c:\u005c\u005ca.lnk":26,"i":23}}	\u03c2	\u03c3
+{"launches":{"STRASSE":36,"\u005cu00c9":35,"\u005cu00e9":29,"\u005cu0131":35,"\u005cu03c2":28,"i":6}}	shortcut:c:\u005ca.lnk
+{"launches":{"":9,"program:\u005cu0d28\u005cu0d3f.exe":9,"a'b<c>&d":4,"stra\u005cu00dfe":12,"shortcut:c:\u005c\u005ca.lnk":6,"\u005cu03c3":17}}	a'b<c>&d	\u03c3	stra\u00dfe	i
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":15,"\u005cu0131":10,"a'b<c>&d":12,"\u005cu00e9":15,"STRASSE":28,"shortcut:c:\u005c\u005ca.lnk":39}}	SHORTCUT:C:\u005cA.LNK	stra\u00dfe
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":13,"i":9,"\u005cu03c2":16,"program:\u005cu0d28\u005cu0d3f.exe":36,"shortcut:c:\u005c\u005ca.lnk":32,"\u005cu0131":5}}	i	a'b<c>&d	
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":20,"STRASSE":4,"a'b<c>&d":1,"\u005cu0131":27,"\u005cu00e9":5,"stra\u005cu00dfe":4}}	program:\u0d28\u0d3f.exe	a'b<c>&d
+{"launches":{"\u005cu00c9":19,"\u005cu03c3":3,"":10,"shortcut:c:\u005c\u005ca.lnk":3,"SHORTCUT:C:\u005c\u005cA.LNK":21,"\u005cu03c2":3}}	program:\u0d28\u0d3f.exe	shortcut:c:\u005ca.lnk	\u0131
+{"launches":{"\u005cu00e9":20,"\u005cu03c2":2,"":21,"STRASSE":34,"\u005cu0131":22,"\u005cu03c3":31}}	
+{"launches":{"packaged:x_8wekyb3d8bbwe!app":10,"":4,"\u005cu0131":9,"\u005cu00c9":34,"shortcut:c:\u005c\u005ca.lnk":11,"\u005cu00e9":39}}
+{"launches":{"\u005cu03c3":0,"\u005cu00e9":21,"\u005cu00c9":30,"SHORTCUT:C:\u005c\u005cA.LNK":13,"program:\u005cu0d28\u005cu0d3f.exe":9,"i":36}}	i	\u0131
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":19,"STRASSE":16,"SHORTCUT:C:\u005c\u005cA.LNK":27,"a'b<c>&d":12,"stra\u005cu00dfe":17,"\u005cu03c3":19}}	shortcut:c:\u005ca.lnk	stra\u00dfe	program:\u0d28\u0d3f.exe
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":23,"STRASSE":4,"SHORTCUT:C:\u005c\u005cA.LNK":18,"\u005cu03c2":6,"\u005cu03c3":17,"\u005cu00c9":0}}	packaged:x_8wekyb3d8bbwe!app	i
+{"launches":{"\u005cu03c2":6,"program:\u005cu0d28\u005cu0d3f.exe":2,"a'b<c>&d":4,"\u005cu03c3":15,"":32,"STRASSE":38}}	\u03c3		shortcut:c:\u005ca.lnk	\u03c3	i
+{"launches":{"STRASSE":37,"SHORTCUT:C:\u005c\u005cA.LNK":26,"\u005cu03c3":19,"\u005cu00e9":36,"\u005cu03c2":6,"shortcut:c:\u005c\u005ca.lnk":6}}
+{"launches":{"stra\u005cu00dfe":8,"\u005cu00e9":31,"\u005cu03c2":2,"a'b<c>&d":11,"STRASSE":38,"program:\u005cu0d28\u005cu0d3f.exe":22}}	stra\u00dfe		i	STRASSE
+{"launches":{"i":4,"\u005cu0131":28,"\u005cu03c2":38,"\u005cu00c9":1,"\u005cu03c3":12,"SHORTCUT:C:\u005c\u005cA.LNK":38}}	packaged:x_8wekyb3d8bbwe!app	a'b<c>&d
+{"launches":{"\u005cu00c9":18,"SHORTCUT:C:\u005c\u005cA.LNK":12,"\u005cu03c3":21,"STRASSE":23,"i":23,"packaged:x_8wekyb3d8bbwe!app":24}}
+{"launches":{"\u005cu00c9":36,"i":15,"packaged:x_8wekyb3d8bbwe!app":18,"\u005cu00e9":33,"a'b<c>&d":13,"":22}}	\u00c9	STRASSE	i	stra\u00dfe	shortcut:c:\u005ca.lnk
+{"launches":{"stra\u005cu00dfe":39,"":37,"program:\u005cu0d28\u005cu0d3f.exe":24,"\u005cu00c9":27,"\u005cu00e9":2,"\u005cu03c3":27}}	SHORTCUT:C:\u005cA.LNK	SHORTCUT:C:\u005cA.LNK	a'b<c>&d	packaged:x_8wekyb3d8bbwe!app	stra\u00dfe
+{"launches":{"stra\u005cu00dfe":35,"\u005cu03c2":30,"SHORTCUT:C:\u005c\u005cA.LNK":18,"":19,"\u005cu03c3":15,"i":18}}	\u0131	\u03c2	\u0131	\u03c2	\u0131
+{"launches":{"\u005cu03c3":26,"i":20,"STRASSE":39,"\u005cu00e9":22,"packaged:x_8wekyb3d8bbwe!app":1,"":26}}	stra\u00dfe	packaged:x_8wekyb3d8bbwe!app
+{"launches":{"\u005cu03c2":21,"":26,"SHORTCUT:C:\u005c\u005cA.LNK":20,"\u005cu03c3":12,"i":37,"stra\u005cu00dfe":28}}	\u00c9	\u03c2	\u00e9
+{"launches":{"i":6,"SHORTCUT:C:\u005c\u005cA.LNK":19,"\u005cu00e9":25,"\u005cu0131":26,"STRASSE":31,"\u005cu00c9":16}}	program:\u0d28\u0d3f.exe	STRASSE	i
+{"launches":{"i":21,"a'b<c>&d":14,"\u005cu03c2":15,"program:\u005cu0d28\u005cu0d3f.exe":14,"\u005cu00c9":33,"packaged:x_8wekyb3d8bbwe!app":33}}	stra\u00dfe	a'b<c>&d	i
+{"launches":{"\u005cu00e9":37,"\u005cu03c2":0,"stra\u005cu00dfe":29,"SHORTCUT:C:\u005c\u005cA.LNK":16,"STRASSE":36,"a'b<c>&d":32}}	i
+{"launches":{"i":28,"a'b<c>&d":16,"\u005cu03c3":35,"\u005cu03c2":1,"packaged:x_8wekyb3d8bbwe!app":13,"\u005cu00c9":11}}	i	shortcut:c:\u005ca.lnk	packaged:x_8wekyb3d8bbwe!app	program:\u0d28\u0d3f.exe
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":6,"a'b<c>&d":36,"\u005cu0131":32,"\u005cu03c2":24,"\u005cu03c3":36,"packaged:x_8wekyb3d8bbwe!app":12}}	program:\u0d28\u0d3f.exe	packaged:x_8wekyb3d8bbwe!app
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":35,"\u005cu0131":4,"":10,"\u005cu03c2":37,"\u005cu03c3":33,"i":13}}	SHORTCUT:C:\u005cA.LNK	shortcut:c:\u005ca.lnk		\u0131
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":5,"\u005cu00c9":5,"i":31,"":10,"stra\u005cu00dfe":6,"a'b<c>&d":21}}	\u03c3	shortcut:c:\u005ca.lnk	stra\u00dfe	\u03c2	program:\u0d28\u0d3f.exe
+{"launches":{"\u005cu03c3":17,"\u005cu03c2":12,"\u005cu00e9":0,"\u005cu00c9":29,"\u005cu0131":36,"":28}}	stra\u00dfe	a'b<c>&d
+{"launches":{"i":29,"stra\u005cu00dfe":27,"\u005cu03c2":39,"shortcut:c:\u005c\u005ca.lnk":26,"SHORTCUT:C:\u005c\u005cA.LNK":16,"\u005cu03c3":16}}		packaged:x_8wekyb3d8bbwe!app	\u03c3	packaged:x_8wekyb3d8bbwe!app
+{"launches":{"":4,"STRASSE":0,"shortcut:c:\u005c\u005ca.lnk":16,"\u005cu00e9":12,"stra\u005cu00dfe":11,"\u005cu00c9":6}}	STRASSE	\u03c3
+{"launches":{"STRASSE":2,"a'b<c>&d":35,"SHORTCUT:C:\u005c\u005cA.LNK":1,"\u005cu03c3":30,"program:\u005cu0d28\u005cu0d3f.exe":1,"\u005cu0131":38}}	program:\u0d28\u0d3f.exe
+{"launches":{"\u005cu03c3":23,"\u005cu00e9":3,"\u005cu00c9":26,"i":8,"a'b<c>&d":23,"shortcut:c:\u005c\u005ca.lnk":1}}	packaged:x_8wekyb3d8bbwe!app	SHORTCUT:C:\u005cA.LNK	i
+{"launches":{"i":15,"packaged:x_8wekyb3d8bbwe!app":17,"":8,"stra\u005cu00dfe":30,"\u005cu00e9":38,"\u005cu0131":8}}	program:\u0d28\u0d3f.exe	i
+{"launches":{"\u005cu03c3":7,"packaged:x_8wekyb3d8bbwe!app":31,"STRASSE":26,"program:\u005cu0d28\u005cu0d3f.exe":12,"\u005cu03c2":38,"\u005cu00e9":3}}	\u00e9
+{"launches":{"":2,"SHORTCUT:C:\u005c\u005cA.LNK":11,"program:\u005cu0d28\u005cu0d3f.exe":11,"shortcut:c:\u005c\u005ca.lnk":4,"STRASSE":32,"\u005cu03c3":32}}	\u0131	\u03c3
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":2,"\u005cu03c3":24,"\u005cu00e9":26,"i":0,"a'b<c>&d":6,"":15}}	stra\u00dfe	i	STRASSE	a'b<c>&d
+{"launches":{"":9,"stra\u005cu00dfe":16,"shortcut:c:\u005c\u005ca.lnk":7,"\u005cu0131":6,"\u005cu03c3":30,"a'b<c>&d":22}}	\u03c3
+{"launches":{"packaged:x_8wekyb3d8bbwe!app":23,"\u005cu00e9":19,"\u005cu03c2":37,"STRASSE":20,"stra\u005cu00dfe":30,"\u005cu00c9":14}}	shortcut:c:\u005ca.lnk	SHORTCUT:C:\u005cA.LNK
+{"launches":{"\u005cu03c3":24,"shortcut:c:\u005c\u005ca.lnk":36,"\u005cu00c9":8,"\u005cu03c2":21,"program:\u005cu0d28\u005cu0d3f.exe":28,"\u005cu0131":19}}	\u0131	i	\u03c2
+{"launches":{"a'b<c>&d":38,"\u005cu0131":30,"\u005cu00e9":6,"stra\u005cu00dfe":36,"STRASSE":29,"":17}}	SHORTCUT:C:\u005cA.LNK	packaged:x_8wekyb3d8bbwe!app	stra\u00dfe
+{"launches":{"program:\u005cu0d28\u005cu0d3f.exe":11,"packaged:x_8wekyb3d8bbwe!app":39,"\u005cu00c9":27,"\u005cu03c3":1,"shortcut:c:\u005c\u005ca.lnk":1,"STRASSE":27}}	shortcut:c:\u005ca.lnk	STRASSE	a'b<c>&d
+{"launches":{"a'b<c>&d":6,"\u005cu0131":4,"\u005cu00c9":23,"\u005cu03c2":8,"\u005cu00e9":39,"packaged:x_8wekyb3d8bbwe!app":24}}	packaged:x_8wekyb3d8bbwe!app	\u00e9	a'b<c>&d
+{"launches":{"\u005cu03c2":13,"a'b<c>&d":2,"\u005cu03c3":21,"\u005cu0131":22,"program:\u005cu0d28\u005cu0d3f.exe":36,"STRASSE":30}}	shortcut:c:\u005ca.lnk	\u03c2	\u00c9
+{"launches":{"SHORTCUT:C:\u005c\u005cA.LNK":10,"STRASSE":32,"i":31,"":38,"\u005cu00e9":6,"packaged:x_8wekyb3d8bbwe!app":22}}	\u03c3
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":3,"\u005cu03c3":15,"a'b<c>&d":7,"packaged:x_8wekyb3d8bbwe!app":36,"program:\u005cu0d28\u005cu0d3f.exe":10,"":1}}	shortcut:c:\u005ca.lnk
+{"launches":{"":4,"packaged:x_8wekyb3d8bbwe!app":25,"a'b<c>&d":23,"\u005cu00e9":35,"shortcut:c:\u005c\u005ca.lnk":21,"program:\u005cu0d28\u005cu0d3f.exe":3}}
+{"launches":{"\u005cu03c2":2,"program:\u005cu0d28\u005cu0d3f.exe":30,"":21,"\u005cu03c3":38,"STRASSE":35,"\u005cu00c9":0}}
+{"launches":{"\u005cu00c9":34,"stra\u005cu00dfe":34,"\u005cu00e9":14,"":33,"\u005cu0131":32,"shortcut:c:\u005c\u005ca.lnk":30}}	\u00c9
+{"launches":{"packaged:x_8wekyb3d8bbwe!app":37,"program:\u005cu0d28\u005cu0d3f.exe":29,"\u005cu0131":25,"SHORTCUT:C:\u005c\u005cA.LNK":9,"\u005cu03c3":31,"":0}}	\u00e9	a'b<c>&d			program:\u0d28\u0d3f.exe
+{"launches":{"a'b<c>&d":3,"\u005cu03c3":35,"program:\u005cu0d28\u005cu0d3f.exe":17,"\u005cu0131":8,"i":0,"SHORTCUT:C:\u005c\u005cA.LNK":22}}	shortcut:c:\u005ca.lnk	STRASSE	\u03c3	\u03c2	stra\u00dfe
+{"launches":{"\u005cu0131":1,"i":6,"packaged:x_8wekyb3d8bbwe!app":36,"shortcut:c:\u005c\u005ca.lnk":33,"\u005cu00e9":7,"STRASSE":29}}	stra\u00dfe	SHORTCUT:C:\u005cA.LNK	\u00e9	\u03c3	stra\u00dfe
+{"launches":{"i":33,"\u005cu00e9":7,"shortcut:c:\u005c\u005ca.lnk":10,"a'b<c>&d":33,"\u005cu03c3":2,"":34}}	i	program:\u0d28\u0d3f.exe	STRASSE		\u0131
+{"launches":{"i":35,"STRASSE":29,"\u005cu00e9":36,"a'b<c>&d":4,"\u005cu0131":32,"\u005cu03c3":38}}	SHORTCUT:C:\u005cA.LNK	\u00e9	\u03c3	STRASSE	STRASSE
+{"launches":{"STRASSE":31,"\u005cu00e9":33,"shortcut:c:\u005c\u005ca.lnk":18,"packaged:x_8wekyb3d8bbwe!app":35,"\u005cu03c3":39,"program:\u005cu0d28\u005cu0d3f.exe":20}}	i	\u0131	\u00e9	\u00e9
+{"launches":{"\u005cu03c3":38,"program:\u005cu0d28\u005cu0d3f.exe":1,"":0,"SHORTCUT:C:\u005c\u005cA.LNK":19,"shortcut:c:\u005c\u005ca.lnk":0,"\u005cu00c9":4}}		\u03c2	SHORTCUT:C:\u005cA.LNK	\u03c3
+{"launches":{"\u005cu03c3":16,"\u005cu0131":21,"STRASSE":15,"\u005cu00e9":22,"\u005cu03c2":14,"\u005cu00c9":20}}
+{"launches":{"shortcut:c:\u005c\u005ca.lnk":32,"packaged:x_8wekyb3d8bbwe!app":39,"\u005cu0131":18,"program:\u005cu0d28\u005cu0d3f.exe":30,"STRASSE":23,"i":27}}	\u03c2		a'b<c>&d
+\N	shortcut:c:\u005ca.lnk	SHORTCUT:C:\u005cA.LNK	packaged:x_8wekyb3d8bbwe!app	program:\u0d28\u0d3f.exe	\u00e9	\u00c9	\u0131	i	stra\u00dfe	STRASSE	\u03c3	\u03c2	a'b<c>&d		shortcut:c:\u005ca.lnk	SHORTCUT:C:\u005cA.LNK	packaged:x_8wekyb3d8bbwe!app

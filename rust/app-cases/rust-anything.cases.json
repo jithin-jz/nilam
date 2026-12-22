@@ -1,0 +1,157 @@
+{
+  "schema": "rust-anything-cases/1",
+  "cases": {
+    "age": {
+      "digest": "e700b93cdd9b836104b5a15815c041f8a17c7725534a47c7eece057c6646fec2",
+      "wild": []
+    },
+    "apps-folder": {
+      "digest": "c260c2cca4f052ebf037c8c1d17a295e67468730f8c707a749bebd62bc15bacc",
+      "wild": []
+    },
+    "battery-status": {
+      "digest": "1484518b98aa56838bc7157bbac8e09b10cc66e0f61ee5446184924282b36aa6",
+      "wild": []
+    },
+    "brightness-level": {
+      "digest": "fdaf09c4c9b737d4ac6e37af087fead7ceb8054f38655f79674adef20852a4c9",
+      "wild": []
+    },
+    "brightness-nearest": {
+      "digest": "0394aa2fb16d0c23a0eaa2310c553a55119fe443a177ee7a2a89ee1f6d2020d4",
+      "wild": []
+    },
+    "brightness-percent": {
+      "digest": "ba501adcb7dec218f5f7a37bcbb607e3629dc8bef92258a4882e0bf1e48866ff",
+      "wild": []
+    },
+    "chars": {
+      "digest": "24aceb2473f32319e5dfdafc5524c92af1e47e2787e2fb2c92a957707eb69869",
+      "wild": []
+    },
+    "clock": {
+      "digest": "0d2b0b4e24f207a3df7676e8b42e5922f8f0d2e02ba528e715659af6286c6816",
+      "wild": []
+    },
+    "collapse": {
+      "digest": "712610abce3de959e73267ad013e3933c9bf7b75c19d1eaf6a7b8a3ece751f69",
+      "wild": []
+    },
+    "counts-as-open": {
+      "digest": "f9ea3c5c448af01f2fc85cc685b08d9cf2155ad8b5b8f42762557e032f4cdc89",
+      "wild": []
+    },
+    "day": {
+      "digest": "6b99dae75069a21847a116c5e6ff2d1be46c7c808733bfb1b8854fb5989331d4",
+      "wild": []
+    },
+    "dedupe": {
+      "digest": "950637d81b47a89be1c19f21a0fbf5dff2aeeecbf8bfec313313ec67c50871a5",
+      "wild": []
+    },
+    "display-number": {
+      "digest": "213a717a087a52f194bd638ddbf13d317cfe08c76a31290e892484b6c5b04250",
+      "wild": []
+    },
+    "fahrenheit": {
+      "digest": "ef7a5c12065f0fba92f04680761824344d5400229160f2453ab7d40f56eec8f0",
+      "wild": []
+    },
+    "fit": {
+      "digest": "833218bcf212254fbdf3780f9db9bf82a3296d2007e6120043f0cd4b927e5fef",
+      "wild": []
+    },
+    "geo": {
+      "digest": "2ff137852031186fb4c774902585544b4a41a273b00df48db98c0ca6276fa533",
+      "wild": []
+    },
+    "known-folder": {
+      "digest": "b3c0482a7ec0ec3ade84a6736eb357b579dfd5bd652cae4dac1cb07be46a84c8",
+      "wild": []
+    },
+    "launches": {
+      "digest": "55533de69d23dbae763ef1f9a5e03b65222e483d8694e65be53f738733cbd8bf",
+      "wild": []
+    },
+    "layout-file": {
+      "digest": "7b3194ef98607e7393c08c30dae4ad57b70a7eee41dfbfd93225e54f76d04578",
+      "wild": []
+    },
+    "layout-read": {
+      "digest": "134df4a18cd3b8e1f7ceb7c34175aa35a15703fd3068839a539bcf6ef36bbdb3",
+      "wild": []
+    },
+    "monitor-key": {
+      "digest": "32b5ed12c6b86f7448b2947082a126dd2d92dd1e4153845ddbab5a2b6917ba6d",
+      "wild": []
+    },
+    "monitor-name": {
+      "digest": "a79f073ae4c627a3c1c12ce46819f87c8bc35023dc4a563d50e16c82d786f7e7",
+      "wild": []
+    },
+    "packaged": {
+      "digest": "78734c471d417f27096e0d3ad0b6f6bde5bca62c38b2cf22385141c89b71a48a",
+      "wild": []
+    },
+    "palette": {
+      "digest": "ee8e050c7683ca564bff9128a765df5c12b84a2fd8420a88ef08da0d8103e292",
+      "wild": []
+    },
+    "pieces": {
+      "digest": "2243dcd0fd41593958fc7ac1b2a3cd0099c3625efb2c5840d0776436066cb561",
+      "wild": []
+    },
+    "place": {
+      "digest": "2f7534b7018483b8e3af55bbb3e332482ba5a624402bd6537f4174aba694857f",
+      "wild": []
+    },
+    "plan": {
+      "digest": "a7b7327e58ab4eb8a3062d02840f62a69cb6f3ef29348d08925af7b929d1c25c",
+      "wild": []
+    },
+    "rank": {
+      "digest": "d06b825543128967258ed00005a5ede0783d431305c33157cb4cd77a23af4bd2",
+      "wild": []
+    },
+    "score": {
+      "digest": "c21b7cf0500ef9899d4f845baf0f22c0539e41a0e99a066bbb1f4a38bc5311e1",
+      "wild": []
+    },
+    "semver-newer": {
+      "digest": "5a8a5ef86dc4f67b26ce4adbed098c809b7ec5ced8a499b1aba77e1b394dc15a",
+      "wild": []
+    },
+    "semver-tag": {
+      "digest": "0e8a20d4b099725e8c1fb810300aeb2f4488e5745a6df60c3e65c6b5a6fa59fa",
+      "wild": []
+    },
+    "settings": {
+      "digest": "0f95ed1bc793f54e13a563bccf05fae27c89654b596733f00e893b26d9cea582",
+      "wild": []
+    },
+    "shell-surface": {
+      "digest": "3c411e4fc88b50c3fef29958b18cac97a80a3a3a3de10edab0825707e07197f3",
+      "wild": []
+    },
+    "snap": {
+      "digest": "6b98c05373e5be6192b27d7ad4a443fac3c2ca150213440d40bf0213c00f1506",
+      "wild": []
+    },
+    "time": {
+      "digest": "f48cbd0eb2061a7c7c4f2efe781c2be346e79f195b83e0248e45047ab7776d15",
+      "wild": []
+    },
+    "weather": {
+      "digest": "cffed93337644c7acedcddfde1df590d377e98109f2bd07c82a9f1e087dde16c",
+      "wild": []
+    },
+    "web-search": {
+      "digest": "014663c9c5332ace0e633ec6509bd7632036d0261910d5fb9a7554ef5f5f5d0b",
+      "wild": []
+    },
+    "words": {
+      "digest": "2715818cd2f7f250c158ebe468b2d9d58aee2a2b21fb8443ea9dd833eeeef851",
+      "wild": []
+    }
+  }
+}

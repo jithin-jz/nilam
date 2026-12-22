@@ -1,0 +1,4 @@
+# Microsoft's C++ runtime goes into the programs. It is not part of Windows, and a
+# PC without it could not start them.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

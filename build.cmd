@@ -4,6 +4,7 @@ rem No SDK or NuGet packages required - every reference below ships with Windows
 rem
 rem   build.cmd          bin\Nilam.exe
 rem   build.cmd tests    bin\Tests.exe - the same sources plus tests\*.cs
+rem   build.cmd oracle   bin\Oracle.exe - the same sources plus rust\oracle\*.cs
 rem
 rem Two rules keep this working from any folder:
 rem   - every `set` uses the quoted form, set "NAME=value", and every path is
@@ -63,6 +64,7 @@ set "RSP=%ROOT%bin\obj\build.rsp"
 >>"%RSP%" echo /warn:4
 
 if /i "%~1"=="tests" goto :tests
+if /i "%~1"=="oracle" goto :oracle
 >>"%RSP%" echo /target:winexe
 >>"%RSP%" echo /out:"%ROOT%bin\Nilam.exe"
 >>"%RSP%" echo /win32icon:"%ROOT%assets\app.ico"
@@ -77,6 +79,15 @@ rem the test runner's entry point over the app's.
 >>"%RSP%" echo /out:"%ROOT%bin\Tests.exe"
 >>"%RSP%" echo /main:Nilam.Tests.TestRunner
 >>"%RSP%" echo "%ROOT%tests\*.cs"
+
+goto :references
+
+:oracle
+rem What the Rust port is checked against; see rust\README.md.
+>>"%RSP%" echo /target:exe
+>>"%RSP%" echo /out:"%ROOT%bin\Oracle.exe"
+>>"%RSP%" echo /main:Nilam.Verification.Oracle
+>>"%RSP%" echo "%ROOT%rust\oracle\*.cs"
 
 :references
 >>"%RSP%" echo /reference:"%FW%\mscorlib.dll"

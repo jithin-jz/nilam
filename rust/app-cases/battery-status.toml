@@ -1,0 +1,4 @@
+bin.name = "Oracle"
+args = ["battery-status"]
+status.code = 0
+fs.sandbox = true

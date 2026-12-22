@@ -1,0 +1,3 @@
+# Compared byte for byte.
+app-cases/** -text
+oracle/inputs.jsonl -text

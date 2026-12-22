@@ -1,0 +1,4 @@
+/target/
+/dist/
+# Written by every replay; they hold paths of this machine.
+/app-cases/*-report.md
