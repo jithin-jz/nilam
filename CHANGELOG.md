@@ -5,7 +5,7 @@ published under the name Desktop Widgets. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [3.0.0] - Unreleased
+## [3.0.0] - 2026-12-22
 
 ### Changed
 
