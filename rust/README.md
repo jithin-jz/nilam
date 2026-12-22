@@ -1,7 +1,7 @@
 # Nilam in Rust
 
-A port in progress. The C# app in `src/` is still the one that ships; nothing
-here is part of a release yet. [MAP.md](MAP.md) says what has been ported,
+What ships since 3.0. It was ported from the C# app in `src/`, which is kept to
+compare it with. [MAP.md](MAP.md) says what became of each C# file,
 [DECISIONS.md](DECISIONS.md) where the port differs and why.
 
 | Folder | What it is |
@@ -11,7 +11,6 @@ here is part of a release yet. [MAP.md](MAP.md) says what has been ported,
 | `crates/nilam-cli` | The `nilam` command: version, update, install, uninstall. |
 | `crates/nilam-net` | Small downloads and checksums, for the two above. |
 | `crates/nilam-oracle` | `nilam-core` behind a command line, for the comparison below. |
-| `install` | The installer. The uninstaller and `install.cmd` are the ones in the repository root. |
 | `oracle` | The C# half of the comparison and the inputs both halves get. |
 | `app-cases` | What the C# half answered, recorded by [rust-anything]. |
 
@@ -43,30 +42,34 @@ pwsh rust\tools\package.ps1
 That makes `rust\dist`: the installer, stamped with the version and the checksum of
 what it installs, the files for it, a portable zip and `SHA256SUMS.txt`. Attached to
 a GitHub release under the tag it was stamped with, they are what the one-liner and
-`nilam update` look for. The script publishes nothing.
+`nilam update` look for. The script publishes nothing; `.github/workflows/release.yml`
+does, when a version tag is pushed.
 
 To install a package without a release:
 
 ```
-rust\install\install.ps1 -SourcePath rust\dist\Nilam-<version>-install-x64.zip
+.\install.ps1 -SourcePath rust\dist\Nilam-<version>-install-x64.zip
 ```
-
-Still to be done before a Rust version can ship: `.github/workflows` builds, tests
-and releases the C# app only, and `VERSION`, the change log and the documents in the
-repository root describe that one.
 
 ## Checking the port against the original
 
 `build.cmd oracle` compiles the real C# sources with a small console program in
 front of them. It answers one call per line, and `nilam-oracle` answers the same
-calls from Rust. From the repository root:
+calls from Rust. After `cargo build --release`, from the repository root:
 
 ```
 .\build.cmd oracle
+pwsh rust\tools\compare.ps1
+```
+
+That asks both the same questions and compares the answers, and is what CI does.
+[rust-anything] replays a recording of the C# answers instead:
+
+```
 rust-anything app drift . --build rust\target\release\nilam-oracle.exe
 ```
 
-That replays the recording against both. After a change to `oracle/Oracle.cs` or
+After a change to `oracle/Oracle.cs` or
 `oracle/gen_inputs.py`, record again:
 
 ```
@@ -78,7 +81,7 @@ Day, month and time formats come from Windows, so a recording made on one
 Windows build may not match another; a mismatch there needs a look at both sides
 before it is called a bug.
 
-The recording covers `nilam-core` only. The app itself is checked by five
+Both cover `nilam-core` only. The app itself is checked by five
 scripts, which run it on throwaway profiles and leave an installed copy alone.
 Run them one at a time, on a computer that stays awake, and leave the mouse alone:
 two search boxes or settings windows at once disturb each other, and a card that is

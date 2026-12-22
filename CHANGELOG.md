@@ -5,6 +5,31 @@ published under the name Desktop Widgets. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] - Unreleased
+
+### Changed
+
+- **Nilam is written in Rust now, and needs a quarter of the memory.** Where 2.3.2
+  uses 52 MB, 3.0 uses 13, and a little less of the processor. Everything is where
+  it was: the cards, the settings window, the Alt+Space search, the clear taskbar
+  and the `nilam` command. Your settings, layout and notes are kept.
+- **The installer brings ready-made programs** instead of compiling Nilam on your
+  PC. It installs them only if their checksum is the published one, and only after
+  the new version has started once on your PC. Until then the old one keeps running.
+- **A 64-bit Windows is needed**, and on Arm Windows 11. On other PCs the installer
+  says so and leaves 2.x as it is.
+- The weather is also refreshed when you change networks, not only when you were
+  offline before.
+- A card tells screen readers what it shows. It used to say "Nilam".
+- Alt+F4 no longer closes a card, which only came back with the next start.
+
+### Fixed
+
+- Installing works when the path of the temp folder has an "&" in it.
+- The bars on the media card, for a track without a cover, always move while it
+  plays and rest while it is paused.
+- After Alt+F4 in the search box, Alt+Space opens it again.
+
 ## [2.3.2] - 2026-12-21
 
 ### Fixed

@@ -1,44 +1,84 @@
 name: CI
 
-# Builds with the same in-box .NET Framework compiler a user's machine has, runs
-# the tests, and lints the PowerShell. Nothing is installed to do the build.
-# The clear taskbar's two 64-bit files need Visual Studio's C++ compiler, which
-# the runner image already has.
+# Builds and tests Nilam, compares it with the C# original it was ported from,
+# makes the files of a release, and installs, updates and removes those in a
+# pretend user account. The release workflow runs all of this too, and publishes
+# the very files that passed.
 
 on:
   push:
     branches: ['**']
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
+
+env:
+  # A version of its own, so that a new Rust release with new lints does not turn
+  # yesterday's commit red. Raise it on purpose.
+  RUST: 1.100.1
 
 jobs:
   build:
     # A pull request from a branch of this repository has already been built by
     # the push that created it; build again only for pull requests from forks.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
-    runs-on: windows-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Close to Windows 11, and between Windows 10 and 11.
+        os: [windows-latest, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
 
-      - name: Build the widgets
-        shell: cmd
-        run: .\build.cmd
-
-      - name: Build nilam
-        shell: cmd
-        run: .\cli\build.cmd
+      - name: Get Rust
+        shell: pwsh
+        run: |
+          rustup toolchain install $env:RUST --profile minimal --component clippy,rustfmt
+          if ($LASTEXITCODE) { throw 'rustup failed' }
+          rustup default $env:RUST
 
       - name: Build the clear taskbar
         shell: cmd
         run: .\taskbar\build.cmd
 
-      - name: Build and run the tests
+      - name: Check the format
+        working-directory: rust
+        shell: cmd
+        run: cargo fmt --check
+
+      - name: Lint
+        working-directory: rust
+        shell: cmd
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Test
+        working-directory: rust
+        shell: cmd
+        run: cargo test --locked
+
+      - name: Build and test the C# original
         shell: cmd
         run: |
+          call .\build.cmd || exit /b 1
+          call .\cli\build.cmd || exit /b 1
+          call .\build.cmd oracle || exit /b 1
           call .\build.cmd tests || exit /b 1
           .\bin\Tests.exe
+
+      - name: Make the files of a release
+        shell: pwsh
+        run: ./rust/tools/package.ps1
+
+      - name: Compare with the original
+        shell: pwsh
+        run: |
+          cargo build --release --locked -p nilam-oracle --manifest-path rust/Cargo.toml
+          if ($LASTEXITCODE) { throw 'the build failed' }
+          ./rust/tools/compare.ps1
 
       - name: Lint the PowerShell scripts
         shell: pwsh
@@ -49,33 +89,16 @@ jobs:
           $found | Format-Table -AutoSize RuleName, Severity, ScriptName, Line, Message
           if ($found) { throw "$(@($found).Count) PSScriptAnalyzer finding(s)" }
 
-      - name: Install, check and uninstall
+      - name: Install, update and uninstall
         shell: pwsh
         run: |
-          # The installer end to end, into a scratch folder whose name has a
-          # space and an "&" in it - the kind of path that used to break both
-          # the build script and the app's start-up.
-          $dir = Join-Path $env:RUNNER_TEMP 'R&D apps\Nilam'
-          ./install.ps1 -InstallDir $dir -NoStartup -NoPath -NoLaunch
-          if ($LASTEXITCODE) { throw "install.ps1 exited with $LASTEXITCODE" }
-          $exe = Join-Path $dir 'bin\Nilam.exe'
-          if (-not (Test-Path $exe)) { throw 'the installer produced no exe' }
-          $want = (Get-Content VERSION -TotalCount 1).Trim()
-          $got = (Get-Item $exe).VersionInfo.ProductVersion
-          if ($got -ne $want) { throw "the exe reports $got but VERSION says $want" }
-          foreach ($f in 'NilamTaskbar.dll', 'NilamTaskbarLoader.exe') {
-            if (-not (Test-Path (Join-Path $dir "bin\taskbar\$f"))) { throw "the installer left out bin\taskbar\$f" }
-          }
-
-          & (Join-Path $dir 'uninstall.ps1') -InstallDir $dir
-          if (Test-Path $dir) { throw 'the uninstaller left the install folder behind' }
+          # The version to update from.
+          git fetch --depth 1 https://github.com/jithin-jz/nilam refs/tags/v2.3.2:refs/tags/v2.3.2
+          if ($LASTEXITCODE) { throw 'could not fetch v2.3.2' }
+          ./rust/tools/check-install.ps1
 
       - uses: actions/upload-artifact@v7
         with:
-          name: Nilam-${{ github.sha }}
-          path: |
-            bin/Nilam.exe
-            bin/cli/nilam.exe
-            bin/taskbar/NilamTaskbar.dll
-            bin/taskbar/NilamTaskbarLoader.exe
+          name: Nilam-${{ matrix.os }}
+          path: rust/dist/
           if-no-files-found: error

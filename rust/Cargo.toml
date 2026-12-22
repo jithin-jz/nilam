@@ -3,7 +3,8 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "3.0.0-alpha.1"
+# The same as in VERSION; package.ps1 insists.
+version = "3.0.0"
 edition = "2024"
 rust-version = "1.90"
 license = "MIT"

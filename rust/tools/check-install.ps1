@@ -5,11 +5,17 @@
 #
 #   pwsh rust\tools\package.ps1
 #   pwsh rust\tools\check-install.ps1
+#
+# The 2.x it updates from is built from the tag v2.3.2, which has to be there.
 #Requires -Version 7
 param([string]$Dist = "$PSScriptRoot\..\dist", [switch]$WithoutOriginal)
 $Dist = (Resolve-Path $Dist).Path
 $repository = (Resolve-Path "$PSScriptRoot\..\..").Path
 $fail = 0
+if (-not $WithoutOriginal) {
+  git -C $repository rev-parse --verify --quiet 'refs/tags/v2.3.2' > $null
+  if ($LASTEXITCODE) { throw 'the tag v2.3.2 is not here: git fetch --tags, or check -WithoutOriginal' }
+}
 function Check($name, $ok, $detail) { if ($ok) { "ok    $name" } else { "FAIL  $name  $detail"; $script:fail++ } }
 function Wait-For([scriptblock]$t, $ms = 8000) { $sw = [Diagnostics.Stopwatch]::StartNew(); while ($sw.ElapsedMilliseconds -lt $ms) { if (& $t) { return $true }; Start-Sleep -Milliseconds 100 }; return $false }
 
@@ -20,7 +26,7 @@ function Get-Real {
   $lnk = Join-Path ([Environment]::GetFolderPath('Programs')) 'Nilam.lnk'
   @(
     $key.OpenSubKey('Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
-    $key.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Run').GetValue('Nilam')
+    ${key}?.OpenSubKey('Software\Microsoft\Windows\CurrentVersion\Run')?.GetValue('Nilam')
     if ($listed) { $listed.GetValueNames() | Sort-Object | ForEach-Object { "$_=$($listed.GetValue($_))" } }
     if (Test-Path $lnk) { (Get-FileHash $lnk).Hash }
     if (Test-Path $real) { Get-ChildItem $real -Recurse -File | ForEach-Object { "$($_.FullName) $($_.Length) $($_.LastWriteTimeUtc.Ticks)" } }
@@ -90,6 +96,12 @@ try {
   Check 'it is refused too' ($out -match 'does not run on this PC.*Nothing was changed' -and $out -match 'code 1') $out
   Check 'and the widgets go on' ((Get-App).ProcessId -eq $app)
 
+  '-- a clone of the repository with the C# app built in it'
+  $clone = Join-Path $root 'clone'; [void](New-Item -ItemType Directory "$clone\bin\cli")
+  Copy-Item "$repository\install.ps1", "$repository\VERSION" $clone; Set-Content "$clone\bin\Nilam.exe", "$clone\bin\cli\nilam.exe" 'C#'
+  Invoke-Isolated "& '$clone\install.ps1'; `"code `$LASTEXITCODE`""
+  Check 'it is not taken for a release' ($out -match 'belongs to no release' -and $out -match 'code 1' -and (Get-App).ProcessId -eq $app) $out
+
   '-- an older release'
   Invoke-Isolated "& '$Dist\install.ps1' -Ref v2.3.2; `"code `$LASTEXITCODE`""
   Check 'it says what to use instead' ($out -match 'v2\.3\.2/install\.ps1' -and $out -match 'code 1') $out
@@ -119,8 +131,11 @@ try {
 
   if (-not $WithoutOriginal) {
     '-- from 2.x, whose `nilam update` is a 32-bit program'
+    $source = Join-Path $root '2.x'
+    git -C $repository archive --format=zip --output "$source.zip" v2.3.2
+    Expand-Archive "$source.zip" $source
     # That one builds in the temp folder, and cannot when its path has an "&".
-    Invoke-Isolated "& '$repository\install.ps1' -InstallDir '$dir'" $PS32 -temp (Join-Path (Split-Path $root) 'Temp')
+    Invoke-Isolated "& '$source\install.ps1' -InstallDir '$dir'" $PS32 -temp (Join-Path (Split-Path $root) 'Temp')
     $was = (Get-Item $exe -ErrorAction Ignore).VersionInfo.ProductVersion
     Check '2.x is installed and runs' ($was -like '2.*' -and (Get-App).Count -eq 1 -and (Test-Path "$dir\src\WidgetApp.cs")) $out
     Invoke-Isolated "& '$Dist\install.ps1' -InstallDir '$dir'; `"code `$LASTEXITCODE`"" $PS32

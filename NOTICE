@@ -17,6 +17,13 @@ in fonts/Michroma-OFL.txt. The font file is distributed unmodified. It is the
 default face of the weekday banner.
 
 
+Rust libraries (compiled into the programs)
+-------------------------------------------
+The Rust standard library and Microsoft's windows crates are used under the MIT
+License, and the unicode-general-category crate under the Apache License 2.0. A
+release lists the exact versions with their licence texts in THIRD-PARTY.txt.
+
+
 Open-Meteo (weather data and city search, fetched at run time)
 --------------------------------------------------------------
 Weather data by Open-Meteo.com - https://open-meteo.com/

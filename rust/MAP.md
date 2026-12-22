@@ -34,9 +34,8 @@
 | `Brightness.cs` | `nilam-app/platform/monitors.rs`, `settings/dimmer.rs` | `displays_of_this_computer`, tests, by hand with a laptop panel and an HDMI monitor |
 | `StartupEntry.cs` | `nilam-app/settings/startup.rs` | tests on a registry key of their own |
 | `cli/Nilam.cs`: the command, the update check | `nilam-cli/` | tests against a local server, answers compared with the original's |
-| `install.ps1` | `install/install.ps1`, `tools/package.ps1` | `check-install.ps1` |
+| `install.ps1` of 2.x | `install.ps1` in the root, `tools/package.ps1` | `check-install.ps1` |
 | `uninstall.ps1`, `install.cmd` | the same files | `check-install.ps1`, the uninstaller only |
 | `FolderPicker.cs` | `nilam-app/platform/shell.rs` | not checked yet |
 
-Everything is ported. What has to change before it can ship is in
-[README.md](README.md#packaging).
+Everything is ported.

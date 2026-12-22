@@ -41,6 +41,8 @@ try {
 }
 finally { Pop-Location }
 if (-not $version -or -not $crates) { throw 'cargo said nothing about the packages' }
+$written = (Get-Content (Join-Path $root 'VERSION') -TotalCount 1).Trim()
+if ($version -ne $written) { throw "rust\Cargo.toml says $version, but VERSION says $written" }
 
 $app = Join-Path $rust 'target\release\Nilam.exe'
 $cli = Join-Path $rust 'target\release\nilam-cli.exe'
@@ -88,7 +90,7 @@ foreach ($text in $texts.Keys) { $lines += ('-' * 72), ($texts[$text] -join "`n"
 Copy-Item $portable $install -Recurse
 [void](New-Item -ItemType Directory (Join-Path $install 'bin\cli'))
 Copy-Item $cli (Join-Path $install 'bin\cli\nilam.exe')
-Copy-Item (Join-Path $rust 'install\install.ps1'), (Join-Path $root 'install.cmd'), (Join-Path $root 'uninstall.ps1') $install
+foreach ($file in 'install.ps1', 'install.cmd', 'uninstall.ps1') { Copy-Item (Join-Path $root $file) $install }
 
 $zip = Join-Path $dist "Nilam-$version-install-x64.zip"
 Compress-Archive -Path (Join-Path $install '*') -DestinationPath $zip
@@ -96,7 +98,7 @@ Compress-Archive -Path (Join-Path $portable '*') -DestinationPath (Join-Path $di
 Remove-Item (Join-Path $dist 'files') -Recurse -Force
 
 $hash = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLower()
-$installer = Get-Content (Join-Path $rust 'install\install.ps1') -Raw
+$installer = Get-Content (Join-Path $root 'install.ps1') -Raw
 $stamped = $installer.Replace("`$ReleaseTag = ''", "`$ReleaseTag = 'v$version'").Replace("`$ReleaseSha256 = ''", "`$ReleaseSha256 = '$hash'")
 if ($stamped -notmatch "ReleaseTag = 'v$([regex]::Escape($version))'" -or $stamped -notmatch "ReleaseSha256 = '$hash'") { throw 'could not stamp install.ps1: have the two placeholder lines changed?' }
 [IO.File]::WriteAllText((Join-Path $dist 'install.ps1'), $stamped)

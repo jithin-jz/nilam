@@ -2,115 +2,85 @@ name: Release
 
 # Runs when a version tag is pushed:
 #
-#     git tag v2.0.0
-#     git push origin v2.0.0
+#     git tag v3.0.0
+#     git push origin v3.0.0
 #
-# It refuses to release unless the tag matches VERSION, the build is clean and
-# the tests pass. Then it publishes a GitHub Release holding:
+# It refuses to release unless the tag matches VERSION, CHANGELOG.md has a dated
+# section for it, and everything in ci.yml passes. Then it publishes a GitHub
+# Release holding the files that ci.yml built and tried out:
 #
-#   install.ps1                       the installer, stamped with this tag, the
-#                                     checksum of the source it will build and
-#                                     the checksum of the taskbar files
-#   nilam-source.zip        exactly the files of this tag
-#   Nilam-<ver>-taskbar-x64.zip       the clear taskbar's two 64-bit files, which
-#                                     need a C++ compiler users do not have; the
-#                                     installer downloads and checks them
-#   Nilam-<ver>-win-x86.zip  the built exes, for anyone who would
-#                                     rather not compile
-#   SHA256SUMS.txt                    checksums of the files above
+#   install.ps1                    the installer, stamped with this tag and the
+#                                  checksum of the files it installs
+#   Nilam-<ver>-install-x64.zip    those files
+#   Nilam-<ver>-win-x64.zip        portable, for anyone who would rather not install
+#   SHA256SUMS.txt                 checksums of the files above
 #
 # The README's one-line install and `nilam update` both fetch from
-# releases/latest, so a push to main is no longer what reaches users - a tag is.
+# releases/latest, so a push to main is not what reaches users - a tag is.
+# `nilam update` of 2.x looks for install.ps1 and SHA256SUMS.txt by these names.
 
 on:
   push:
     tags: ['v*']
 
 permissions:
-  contents: write         # create the release
-  id-token: write         # build provenance attestation
-  attestations: write
+  contents: read
 
 jobs:
-  release:
+  version:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
 
-      - name: Check the tag matches VERSION
+      - name: Check the tag against VERSION and the change log
         shell: pwsh
         run: |
           $version = (Get-Content VERSION -TotalCount 1).Trim()
           if ("v$version" -ne $env:GITHUB_REF_NAME) {
             throw "Tag $env:GITHUB_REF_NAME does not match VERSION ($version). Bump VERSION, commit, and tag that commit."
           }
-          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "VERSION must be three numbers, such as 2.0.0 (got '$version')." }
-          "VERSION=$version" >> $env:GITHUB_ENV
+          if ($version -notmatch '^\d+\.\d+\.\d+$') { throw "VERSION must be three numbers, such as 3.0.0 (got '$version')." }
+          if (-not (Select-String -Path CHANGELOG.md -Pattern "^## \[$([regex]::Escape($version))\] - \d{4}-\d\d-\d\d$")) {
+            throw "CHANGELOG.md has no section for $version with a date."
+          }
 
-      - name: Build
-        shell: cmd
-        run: |
-          call .\build.cmd || exit /b 1
-          call .\cli\build.cmd || exit /b 1
-          call .\taskbar\build.cmd || exit /b 1
+  check:
+    needs: version
+    uses: ./.github/workflows/ci.yml
 
-      - name: Test
-        shell: cmd
-        run: |
-          call .\build.cmd tests || exit /b 1
-          .\bin\Tests.exe
+  publish:
+    needs: check
+    runs-on: windows-latest
+    permissions:
+      contents: write         # create the release
+      id-token: write         # build provenance attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@v7
 
-      - name: Package
+      - uses: actions/download-artifact@v8
+        with:
+          name: Nilam-windows-latest
+          path: dist
+
+      - name: Check the files
         shell: pwsh
         run: |
-          $out = New-Item -ItemType Directory -Force dist
-          $tag = $env:GITHUB_REF_NAME
-
-          # The source archive comes straight from the tagged commit (HEAD is
-          # the tag this run was started for), so it is
-          # exactly what was reviewed - no build output, nothing untracked.
-          git archive --format=zip --output dist/nilam-source.zip HEAD
-          if ($LASTEXITCODE) { throw 'git archive failed' }
-          $sourceHash = (Get-FileHash dist/nilam-source.zip -Algorithm SHA256).Hash.ToLower()
-
-          # The clear taskbar's files, which the installer fetches by this name.
-          $taskbarZip = "dist/Nilam-$env:VERSION-taskbar-x64.zip"
-          Compress-Archive -Path bin/taskbar/NilamTaskbar.dll, bin/taskbar/NilamTaskbarLoader.exe -DestinationPath $taskbarZip
-          $taskbarHash = (Get-FileHash $taskbarZip -Algorithm SHA256).Hash.ToLower()
-
-          # Stamp the installer with this release and both checksums. From then
-          # on the installer a user downloaded will only build this archive and
-          # only install these taskbar files.
-          $installer = Get-Content install.ps1 -Raw
-          $stamped = $installer.Replace("`$ReleaseTag = ''", "`$ReleaseTag = '$tag'").Replace("`$ReleaseSourceSha256 = ''", "`$ReleaseSourceSha256 = '$sourceHash'").Replace("`$ReleaseTaskbarSha256 = ''", "`$ReleaseTaskbarSha256 = '$taskbarHash'")
-          if ($stamped -eq $installer -or $stamped -notmatch [regex]::Escape($sourceHash) -or $stamped -notmatch [regex]::Escape($taskbarHash)) { throw 'could not stamp install.ps1 - have the three placeholder lines changed?' }
-          [IO.File]::WriteAllText((Join-Path $out 'install.ps1'), $stamped, (New-Object Text.UTF8Encoding $false))
-
-          # The portable zip: the exe expects fonts\ beside bin\. nilam is left
-          # out on purpose - it manages an installed copy, and run from here it
-          # would turn the portable folder into one.
-          $stage = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP 'portable')
-          New-Item -ItemType Directory -Force (Join-Path $stage 'bin'), (Join-Path $stage 'fonts') | Out-Null
-          Copy-Item bin/Nilam.exe (Join-Path $stage 'bin')
-          Copy-Item bin/taskbar (Join-Path $stage 'bin') -Recurse
-          Copy-Item fonts/Michroma-Regular.ttf, fonts/Michroma-OFL.txt, fonts/README.txt (Join-Path $stage 'fonts')
-          Copy-Item README.md, LICENSE, NOTICE, VERSION $stage
-          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath "dist/Nilam-$env:VERSION-win-x86.zip"
-
-          $lines = Get-ChildItem dist -File | Sort-Object Name | ForEach-Object {
-            '{0}  {1}' -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower(), $_.Name
+          $version = (Get-Content VERSION -TotalCount 1).Trim()
+          $want = 'install.ps1', "Nilam-$version-install-x64.zip", "Nilam-$version-win-x64.zip", 'SHA256SUMS.txt' | Sort-Object
+          $got = Get-ChildItem dist | ForEach-Object Name | Sort-Object
+          if (($got -join '|') -ne ($want -join '|')) { throw "these are not the files of a release: $got" }
+          foreach ($line in Get-Content dist/SHA256SUMS.txt) {
+            $hash, $name = $line -split '  ', 2
+            if ((Get-FileHash "dist/$name" -Algorithm SHA256).Hash -ne $hash) { throw "$name does not match its checksum" }
           }
-          [IO.File]::WriteAllLines((Join-Path $out 'SHA256SUMS.txt'), $lines)
+          if (-not (Select-String -Path dist/install.ps1 -SimpleMatch "`$ReleaseTag = '$env:GITHUB_REF_NAME'")) { throw 'install.ps1 is stamped with another tag' }
           Get-Content dist/SHA256SUMS.txt
 
       - name: Attest build provenance
         uses: actions/attest-build-provenance@v4
         with:
-          subject-path: |
-            dist/install.ps1
-            dist/nilam-source.zip
-            dist/Nilam-*-taskbar-x64.zip
-            dist/Nilam-*-win-x86.zip
+          subject-path: dist/*
 
       - name: Publish the release
         shell: pwsh
@@ -118,17 +88,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           # The notes are this version's section of CHANGELOG.md.
+          $version = (Get-Content VERSION -TotalCount 1).Trim()
           $notes = @()
           $inside = $false
           foreach ($line in Get-Content CHANGELOG.md) {
             if ($line -match '^## ') {
               if ($inside) { break }
-              $inside = $line -match [regex]::Escape("[$env:VERSION]")
+              $inside = $line -match [regex]::Escape("[$version]")
               continue
             }
             if ($inside) { $notes += $line }
           }
-          if (-not ($notes -join '').Trim()) { throw "CHANGELOG.md has no section for $env:VERSION." }
+          if (-not ($notes -join '').Trim()) { throw "CHANGELOG.md has no section for $version." }
           $notes | Set-Content notes.md -Encoding utf8
-          gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist -File).FullName --title "Nilam $env:VERSION" --notes-file notes.md --verify-tag
+          gh release create $env:GITHUB_REF_NAME (Get-ChildItem dist -File).FullName --title "Nilam $version" --notes-file notes.md --verify-tag
           if ($LASTEXITCODE) { throw 'gh release create failed' }

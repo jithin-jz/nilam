@@ -2,7 +2,7 @@ Fonts for the weekday banner.
 
 The widget loads fonts from this folder BY PATH, not from the Windows font list,
 so nothing here is installed system-wide and nothing needs admin rights. See
-BannerFont.Resolve() in ..\src\DayBanner.cs.
+rust/crates/nilam-app/src/cards/day_banner.rs in the repository.
 
 
 Michroma-Regular.ttf - bundled, the default
@@ -39,5 +39,5 @@ uppercases the weekday name before rendering.
 Tracking note: with Anurati the banner spaces letters by 0.4714 em, derived by
 measuring the reference screenshot rather than by eye. Anurati's cap height is
 exactly 0.8 em, which is the constant that conversion depends on - see the
-comment in BannerFont before changing it. Michroma is wider and heavier, so it
+comments in day_banner.rs before changing it. Michroma is wider and heavier, so it
 is set at 85% of the size with 0.30 em tracking to fill about the same line.

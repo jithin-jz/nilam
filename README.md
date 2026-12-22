@@ -35,9 +35,9 @@
 irm https://github.com/jithin-jz/nilam/releases/latest/download/install.ps1 | iex
 ```
 
-Downloads the latest release, verifies its checksum, builds Nilam with the C# compiler that ships with Windows, and starts it. **No admin rights, no runtime to install.**
+Downloads the latest release, verifies its checksum, tries it out, and starts it. **No admin rights, no runtime to install.**
 
-<sub>Prefer a zip? Grab `nilam-source.zip` from the [latest release](https://github.com/jithin-jz/nilam/releases/latest) and run `install.cmd`. Requires Windows 10 1809+ or Windows 11 with .NET Framework 4.8 (built in).</sub>
+<sub>Prefer a zip? Grab the one ending in `install-x64.zip` from the [latest release](https://github.com/jithin-jz/nilam/releases/latest), extract it and run `install.cmd`. Requires 64-bit Windows 10 1809+ or Windows 11; on Arm, Windows 11. The programs are not code-signed; [SECURITY](SECURITY.md) says what that means.</sub>
 
 ## Features
 
@@ -57,10 +57,10 @@ Drag any card anywhere, on any monitor, and switch off the ones you don't need.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/perf-dark.svg">
-  <img src="docs/images/perf-light.svg" width="100%" alt="Idle CPU 0.20% of one core and 51 MB private memory, 91% and 20% lower than version 1.4.2.">
+  <img src="docs/images/perf-light.svg" width="100%" alt="Idle CPU 0.16% of one core and 13 MB private memory, 20% and 76% lower than version 2.3.2.">
 </picture>
 
-No background services, no telemetry, no admin rights.
+Written in Rust, straight on top of Windows. No background services, no telemetry, no admin rights.
 
 ### Fits your screen
 
@@ -127,12 +127,12 @@ Something wrong? Check `%APPDATA%\Nilam\widgets.log`. Settings has a link to the
 ## Build from source
 
 ```powershell
-.\build.cmd             # bin\Nilam.exe
-.\build.cmd tests       # bin\Tests.exe, then run .\bin\Tests.exe
-.\taskbar\build.cmd     # clear taskbar helper (needs Visual Studio C++ tools)
+cd rust
+cargo build --release   # target\release\Nilam.exe
+cargo test
 ```
 
-Everything except the taskbar helper builds with tools already in Windows. See [ARCHITECTURE](docs/ARCHITECTURE.md) · [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md).
+Needs [Rust](https://rustup.rs) and the Visual Studio C++ tools. See [ARCHITECTURE](docs/ARCHITECTURE.md) · [CONTRIBUTING](CONTRIBUTING.md) · [SECURITY](SECURITY.md).
 
 ## Licence
 

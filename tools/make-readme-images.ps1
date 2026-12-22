@@ -4,7 +4,10 @@
         hero.png             every card and the banner on a generated backdrop
         settings.png         the settings window
         layout-light/dark    where the cards go on a tall and on a short screen
-        perf-light/dark      the measured idle cost, before and after 2.0
+        perf-light/dark      the measured idle cost, 2.3.2 against 3.0
+
+    These pictures are made with the C# app that 3.0 was ported from, which
+    looks the same but for a pixel here and there.
 
     Nothing here is drawn by hand. The cards and the settings window are built
     from the app's own markup - loaded out of bin\Nilam.exe - and filled with
@@ -68,10 +71,10 @@ $batteryPercent = 82
 $notes = "Tag v2.0.0`r`nBuy milk`r`nBook train tickets"
 
 # Measured on one machine (1920x1200 at 150%, nothing playing), both versions
-# running side by side over the same eight seconds. See docs\ARCHITECTURE.md.
+# running side by side over the same minute. See docs\ARCHITECTURE.md.
 $measured = @(
-    @{ Label = 'Idle CPU'; Unit = '% of one core'; Old = 2.34; New = 0.20; Format = '{0:0.00}%' },
-    @{ Label = 'Memory'; Unit = 'MB private'; Old = 64; New = 51; Format = '{0:0} MB' }
+    @{ Label = 'Idle CPU'; Unit = '% of one core'; Old = 0.20; New = 0.16; Format = '{0:0.00}%' },
+    @{ Label = 'Memory'; Unit = 'MB private'; Old = 52.1; New = 12.5; Format = '{0:0} MB' }
 )
 
 # ---------------------------------------------------------------- helpers
@@ -376,14 +379,14 @@ foreach ($mode in 'light', 'dark') {
 
 # ================================================================ perf-*.svg
 # Two stat tiles, each on its own scale: the two measures have different units,
-# and a shared axis would invent a relationship between them. The 2.0 bar wears
-# the accent; the 1.x bar is the grey it is compared against.
+# and a shared axis would invent a relationship between them. The 3.0 bar wears
+# the accent; the 2.3 bar is the grey it is compared against.
 foreach ($mode in 'light', 'dark') {
     $c = $palette[$mode]
     $tileW = 372; $tileH = 176; $gap = 16
     $svgW = ($tileW * 2) + $gap
     $sb = New-Object Text.StringBuilder
-    [void]$sb.AppendLine("<svg xmlns=`"http://www.w3.org/2000/svg`" width=`"$svgW`" height=`"$tileH`" viewBox=`"0 0 $svgW $tileH`" role=`"img`" aria-label=`"Idle CPU and memory, version 1.4.2 against 2.0.0`" font-family=`"$fontStack`">")
+    [void]$sb.AppendLine("<svg xmlns=`"http://www.w3.org/2000/svg`" width=`"$svgW`" height=`"$tileH`" viewBox=`"0 0 $svgW $tileH`" role=`"img`" aria-label=`"Idle CPU and memory, version 2.3.2 against 3.0.0`" font-family=`"$fontStack`">")
     for ($i = 0; $i -lt $measured.Count; $i++) {
         $m = $measured[$i]
         $x0 = $i * ($tileW + $gap)
@@ -391,10 +394,10 @@ foreach ($mode in 'light', 'dark') {
         [void]$sb.AppendLine("  <rect x=`"$x0`" y=`"0`" width=`"$tileW`" height=`"$tileH`" rx=`"8`" fill=`"$($c.Surface)`" stroke=`"$($c.Border)`"/>")
         [void]$sb.AppendLine("  <text x=`"$($x0 + 20)`" y=`"30`" font-size=`"13`" fill=`"$($c.Secondary)`">$($m.Label), $($m.Unit)</text>")
         [void]$sb.AppendLine("  <text x=`"$($x0 + 20)`" y=`"70`" font-size=`"32`" font-weight=`"600`" fill=`"$($c.Ink)`">$([string]::Format($inv, $m.Format, $m.New))</text>")
-        [void]$sb.AppendLine("  <text x=`"$($x0 + 20)`" y=`"92`" font-size=`"13`" fill=`"$($c.Good)`">$drop% lower than 1.4.2</text>")
+        [void]$sb.AppendLine("  <text x=`"$($x0 + 20)`" y=`"92`" font-size=`"13`" fill=`"$($c.Good)`">$drop% lower than 2.3.2</text>")
         $axisX = $x0 + 64
         $full = 232.0                              # the length of the larger bar
-        $rows = @(@('1.4.2', $m.Old, $c.Muted, 118), @('2.0.0', $m.New, $c.Accent, 144))
+        $rows = @(@('2.3.2', $m.Old, $c.Muted, 118), @('3.0.0', $m.New, $c.Accent, 144))
         foreach ($rowSpec in $rows) {
             $len = [Math]::Max(8, $full * $rowSpec[1] / $m.Old)
             $y = $rowSpec[3]; $h = 12; $r = 4

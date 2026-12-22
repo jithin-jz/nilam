@@ -4,19 +4,19 @@
     From a published release - this is what the one-liner in the README runs:
         irm https://github.com/jithin-jz/nilam/releases/latest/download/install.ps1 | iex
 
-    From a clone or an extracted zip:
+    From an extracted Nilam-<version>-install-x64.zip:
         .\install.ps1
 
-    No admin rights, no .NET SDK and no NuGet packages are required. Everything
-    it compiles against ships with Windows.
+    No admin rights and nothing else to install first. The programs come ready
+    made, and a download is only used if its checksum is the published one.
 
     -InstallDir <path>     where to install (default %LOCALAPPDATA%\Nilam)
     -NoStartup             do not start Nilam with Windows
     -NoLaunch              install without starting it
     -NoPath                do not put the nilam command on PATH
-    -Ref <tag or branch>   download and install that ref instead of this copy
-    -SourcePath <path>     install from a source folder or zip already on disk
-    -SourceSha256 <hash>   refuse a -SourcePath zip that does not match
+    -Ref <tag>             download and install that release, such as v3.0.0
+    -SourcePath <path>     install from a folder or zip already on disk
+    -SourceSha256 <hash>   refuse a zip that does not match
 #>
 # The parameters are read inside the child scope further down, which a static
 # check cannot see.
@@ -32,13 +32,11 @@ param(
     [string]$SourceSha256
 )
 
-# Filled in by the release workflow when this file is published as a release
-# asset, which ties a downloaded installer to one exact source archive and one
-# exact set of prebuilt taskbar files. In the repository all three are empty,
-# meaning "an unreleased copy".
+# Filled in by rust\tools\package.ps1 when this file is published with a release, which
+# ties a downloaded installer to one exact set of programs. In the repository both
+# are empty, meaning "belongs to no release".
 $ReleaseTag = ''
-$ReleaseSourceSha256 = ''
-$ReleaseTaskbarSha256 = ''
+$ReleaseSha256 = ''
 
 $failed = $false
 try {
@@ -63,17 +61,14 @@ try {
             catch { throw "download failed ($url): $($_.Exception.Message)" }
         }
 
-        # Runs a .cmd and returns its exit code. The error preference is relaxed
-        # for the call: under 'Stop', Windows PowerShell turns any line a native
-        # program writes to stderr into a terminating error.
-        function Invoke-Cmd ($script) {
-            $previous = $ErrorActionPreference
-            $ErrorActionPreference = 'Continue'
-            try {
-                & cmd.exe /c "`"$script`"" 2>&1 | ForEach-Object { Write-Host "    $_" }
-                return $LASTEXITCODE
-            }
-            finally { $ErrorActionPreference = $previous }
+        # The processes started from one exe - not every one that shares its name.
+        # Asked of Windows' management service rather than Get-Process, because
+        # `nilam update` of 2.x is a 32-bit program and so starts a 32-bit
+        # PowerShell, which cannot see where a 64-bit process comes from.
+        function Get-Running ($exe) {
+            $name = Split-Path $exe -Leaf
+            @(Get-CimInstance Win32_Process -Filter "Name='$name'" | Where-Object { $_.ExecutablePath -ieq $exe } |
+                ForEach-Object { Get-Process -Id $_.ProcessId -ErrorAction SilentlyContinue })
         }
 
         function Remove-Tree ($path) {
@@ -150,21 +145,19 @@ try {
         catch { Write-Verbose "could not enable TLS 1.2 explicitly: $($_.Exception.Message)" }
 
         # ------------------------------------------------------------ requirements
-        # The whole build depends on the C# compiler that ships inside Windows.
-        $csc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
-        if (-not (Test-Path $csc)) {
-            throw ".NET Framework 4.x compiler not found at $csc. Enable .NET Framework 4.8 in 'Turn Windows features on or off', then run this again."
-        }
-        Good 'in-box C# compiler found'
-
-        # The media card is compiled against Windows.Media.Control, which first
-        # appeared in Windows 10 version 1809. On anything older the build
-        # itself fails, so say so up front instead.
+        # Windows.Media.Control, which the media card needs, first appeared in
+        # Windows 10 version 1809.
         $os = [Environment]::OSVersion.Version
         if ($os.Major -lt 10 -or $os.Build -lt 17763) {
             throw "Windows 10 version 1809 (build 17763) or later is required; this is build $($os.Build)."
         }
-        Good "Windows build $($os.Build)"
+        $arch = $env:PROCESSOR_ARCHITEW6432
+        if (-not $arch) { $arch = $env:PROCESSOR_ARCHITECTURE }
+        # Windows on Arm runs programs for Intel and AMD, 64-bit ones since Windows 11.
+        if (-not ($arch -eq 'AMD64' -or ($arch -eq 'ARM64' -and $os.Build -ge 22000))) {
+            throw "a 64-bit Windows is required (on Arm, Windows 11). Nilam 2 runs on this one: https://github.com/$Repo/releases"
+        }
+        Good "Windows build $($os.Build), 64-bit"
 
         $InstallDir = [IO.Path]::GetFullPath($InstallDir)
         $exe = Join-Path $InstallDir 'bin\Nilam.exe'
@@ -182,152 +175,107 @@ try {
         $temp = Join-Path ([IO.Path]::GetTempPath()) ('nilam-install-' + [guid]::NewGuid().ToString('N'))
         New-Item -ItemType Directory -Force $temp | Out-Null
         try {
-            # ------------------------------------------------------------ get source
-            # Works from a clone, from an extracted zip, and from the piped
-            # one-liner, where $PSScriptRoot is empty because there is no script
-            # file on disk.
-            $srcRoot = $null
+            # ------------------------------------------------------------- get files
+            # Works from an extracted zip, from the install folder itself, and from
+            # the piped one-liner, where $PSScriptRoot is empty because there is no
+            # script file on disk.
+            # THIRD-PARTY.txt is in every package and nowhere else. In a clone of the
+            # repository, bin\ has the C# app of 2.x once somebody has built it.
+            $isNilam = { param($dir) -not ('bin\Nilam.exe', 'bin\cli\nilam.exe', 'THIRD-PARTY.txt' | Where-Object { -not (Test-Path -LiteralPath (Join-Path $dir $_)) }) }
+            $files = $null
             $zip = $null
             $expected = $SourceSha256
-            # True when this is the very release the installer was stamped
-            # with - the one case where its taskbar files can be checked.
-            $fromRelease = $false
 
             if ($SourcePath) {
                 if (-not (Test-Path -LiteralPath $SourcePath)) { throw "-SourcePath '$SourcePath' does not exist." }
                 $resolved = (Resolve-Path -LiteralPath $SourcePath).Path
-                if (Test-Path -LiteralPath $resolved -PathType Container) { $srcRoot = $resolved } else { $zip = $resolved }
+                if (Test-Path -LiteralPath $resolved -PathType Container) { $files = $resolved } else { $zip = $resolved }
             }
-            elseif (-not $Ref -and $PSScriptRoot -and (Test-Path (Join-Path $PSScriptRoot 'src\WidgetApp.cs'))) {
-                $srcRoot = $PSScriptRoot
-                Good "installing from this folder: $srcRoot"
+            elseif (-not $Ref -and $PSScriptRoot -and (& $isNilam $PSScriptRoot)) {
+                $files = $PSScriptRoot
+                Good "installing from this folder: $files"
             }
             else {
-                $want = 'main'
-                if ($Ref) { $want = $Ref } elseif ($ReleaseTag) { $want = $ReleaseTag }
-                $zip = Join-Path $temp 'source.zip'
+                $want = $Ref
+                if (-not $want) { $want = $ReleaseTag }
+                if (-not $want) { throw "this copy of the installer belongs to no release. The README has the line that installs the latest one: https://github.com/$Repo#install. To install something else, name a release with -Ref, or files with -SourcePath." }
+                if ($want -notmatch '^v\d+(\.\d+)+[\w.+-]*$') { throw "'$want' is not a release; they are named like v3.0.0." }
+                $name = "Nilam-$($want.Substring(1))-install-x64.zip"
+                $from = "https://github.com/$Repo/releases/download/$want"
                 Say ''
-                if ($want -match '^v\d') {
-                    Say "  Downloading release $want ..."
-                    try {
-                        Get-File "https://github.com/$Repo/releases/download/$want/nilam-source.zip" $zip
-                        if (-not $expected -and $want -eq $ReleaseTag) { $expected = $ReleaseSourceSha256 }
-                        $fromRelease = $ReleaseTag -and $want -eq $ReleaseTag
-                    }
-                    catch {
-                        # A tag with no release assets: made by hand, or its
-                        # release is still being built.
-                        Warn "release $want has no source asset; using the tag's own archive, which is not checksum-verified"
-                        Get-File "https://github.com/$Repo/archive/refs/tags/$want.zip" $zip
-                    }
+                Say "  Downloading $want ..."
+                if (-not $expected -and $want -eq $ReleaseTag) { $expected = $ReleaseSha256 }
+                if (-not $expected) {
+                    $sums = Join-Path $temp 'SHA256SUMS.txt'
+                    Get-File "$from/SHA256SUMS.txt" $sums
+                    $line = Get-Content -LiteralPath $sums | Where-Object { ($_ -split '\s+')[-1].TrimStart('*') -ieq $name } | Select-Object -First 1
+                    if (-not $line) { throw "release $want has no $name. Releases before 3.0 come with an installer of their own: $from/install.ps1" }
+                    $expected = ($line -split '\s+')[0]
                 }
-                else {
-                    Warn "installing the unreleased '$want' branch rather than a published release"
-                    Get-File "https://github.com/$Repo/archive/refs/heads/$want.zip" $zip
-                }
-                Good 'source downloaded'
+                $zip = Join-Path $temp $name
+                Get-File "$from/$name" $zip
+                Good 'downloaded'
             }
 
             if ($zip) {
                 if ($expected) {
                     $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
                     if ($actual -ine $expected) {
-                        throw "the source archive does not match its published checksum (expected $expected, got $actual). Nothing was installed."
+                        throw "the files do not match their published checksum (expected $expected, got $actual). Nothing was installed."
                     }
                     Good 'checksum verified'
                 }
-                $unzipped = Join-Path $temp 'source'
-                Expand-Archive -LiteralPath $zip -DestinationPath $unzipped -Force
-                if (Test-Path (Join-Path $unzipped 'src\WidgetApp.cs')) { $srcRoot = $unzipped }
-                else {
-                    $srcRoot = (Get-ChildItem $unzipped -Directory |
-                        Where-Object { Test-Path (Join-Path $_.FullName 'src\WidgetApp.cs') } |
-                        Select-Object -First 1).FullName
-                }
-                if (-not $srcRoot) { throw 'the archive does not contain src\WidgetApp.cs' }
+                $files = Join-Path $temp 'files'
+                Expand-Archive -LiteralPath $zip -DestinationPath $files -Force
             }
             elseif ($expected) {
                 Warn '-SourceSha256 applies to a zip and was ignored for a folder'
             }
 
-            # ----------------------------------------------------------------- build
-            # Built in a staging folder first. The installed copy is not touched,
-            # and keeps running, until there is a working exe to replace it
-            # with: a build that fails must not leave the user with no widgets.
+            # Everything is put together, and tried, in a folder of its own first.
+            # The installed copy is not touched, and keeps running, until there is
+            # one that works to replace it with. That also lets the installer run
+            # from the very folder it installs to.
             $stage = Join-Path $temp 'stage'
             New-Item -ItemType Directory -Force $stage | Out-Null
-            foreach ($item in 'src', 'cli', 'assets', 'fonts', 'build.cmd', 'app.manifest', 'check-font.ps1',
-                'install.ps1', 'install.cmd', 'uninstall.ps1', 'README.md', 'LICENSE', 'NOTICE', 'VERSION') {
-                $from = Join-Path $srcRoot $item
-                if (Test-Path -LiteralPath $from) { Copy-Item -LiteralPath $from -Destination $stage -Recurse -Force }
+            foreach ($item in 'bin', 'fonts', 'check-font.ps1', 'install.ps1', 'install.cmd', 'uninstall.ps1',
+                'README.md', 'LICENSE', 'NOTICE', 'THIRD-PARTY.txt', 'VERSION') {
+                $path = Join-Path $files $item
+                if (Test-Path -LiteralPath $path) { Copy-Item -LiteralPath $path -Destination $stage -Recurse -Force }
             }
-            foreach ($needed in 'src\WidgetApp.cs', 'build.cmd', 'VERSION', 'app.manifest', 'assets\app.ico') {
-                if (-not (Test-Path (Join-Path $stage $needed))) { throw "the source is incomplete: $needed is missing" }
+            foreach ($needed in 'bin\Nilam.exe', 'bin\cli\nilam.exe', 'fonts\Michroma-Regular.ttf', 'uninstall.ps1', 'THIRD-PARTY.txt', 'VERSION') {
+                if (-not (Test-Path -LiteralPath (Join-Path $stage $needed))) { throw "the files are incomplete: $needed is missing. Nothing was changed." }
             }
-            $version = ([string](Get-Content (Join-Path $stage 'VERSION') -TotalCount 1)).Trim()
+            # Files from a zip that a browser fetched are marked as such, and Windows
+            # would ask about Nilam at every sign-in.
+            Get-ChildItem -LiteralPath $stage -Recurse -File | Unblock-File
+            $version = ([string](Get-Content -LiteralPath (Join-Path $stage 'VERSION') -TotalCount 1)).Trim()
 
-            Say ''
-            Say "  Building $version ..."
-            if ((Invoke-Cmd (Join-Path $stage 'build.cmd')) -ne 0) { throw 'the build failed (output above). Nothing was changed.' }
-            $built = Join-Path $stage 'bin\Nilam.exe'
-            if (-not (Test-Path $built)) { throw 'the build reported success but produced no exe. Nothing was changed.' }
-            Good ('built Nilam.exe ({0:N0} KB)' -f ((Get-Item $built).Length / 1KB))
+            # Started with --exit it ends at once, having shown that this PC can and
+            # may run it. It gets an empty profile, so no running copy hears of it.
+            # Not with Start-Process: this session's own environment would have to change.
+            $trial = New-Object Diagnostics.ProcessStartInfo (Join-Path $stage 'bin\Nilam.exe'), '--exit'
+            $trial.UseShellExecute = $false
+            $trial.EnvironmentVariables['NILAM_STATE_DIR'] = Join-Path $temp 'profile'
+            try {
+                $process = [Diagnostics.Process]::Start($trial)
+                if (-not $process.WaitForExit(20000)) { $process.Kill(); throw 'it does not respond' }
+                if ($process.ExitCode -ne 0) { throw "it ended with code $($process.ExitCode)" }
+            }
+            catch { throw "Nilam $version does not run on this PC: $($_.Exception.Message) Nothing was changed." }
+            Good "Nilam $version runs on this PC"
 
-            # The `nilam version` / `nilam update` command. The widgets are
-            # complete without it, so a failure here is only a warning.
-            $haveCli = $false
-            if (Test-Path (Join-Path $stage 'cli\build.cmd')) {
-                $haveCli = ((Invoke-Cmd (Join-Path $stage 'cli\build.cmd')) -eq 0) -and (Test-Path (Join-Path $stage 'bin\cli\nilam.exe'))
-                if (-not $haveCli) { Warn 'the nilam command did not build - the widgets are installed without it' }
+            # The clear taskbar's two files run inside Explorer (see taskbar\), and
+            # only there on Windows 11 for Intel and AMD. Without them the option is
+            # greyed out in the settings window.
+            $taskbar = Join-Path $stage 'bin\taskbar'
+            if ($os.Build -lt 22000 -or $arch -ne 'AMD64') {
+                if (Test-Path -LiteralPath $taskbar) { Remove-Item -LiteralPath $taskbar -Recurse -Force }
             }
-            # ------------------------------------------------- the clear taskbar
-            # Two 64-bit files that run inside Explorer (see taskbar\). They are
-            # built with Visual Studio's C++ compiler, which an ordinary PC does
-            # not have, so a release carries them prebuilt and checksummed. A
-            # copy built in the source folder by taskbar\build.cmd is used when
-            # there is one. Without either, everything else installs as normal
-            # and the option is greyed out in the settings window.
-            $taskbarFiles = @('NilamTaskbar.dll', 'NilamTaskbarLoader.exe')
-            $taskbarOut = Join-Path $stage 'bin\taskbar'
-            $taskbarBuilt = Join-Path $srcRoot 'bin\taskbar'
-            $arch = $env:PROCESSOR_ARCHITEW6432
-            if (-not $arch) { $arch = $env:PROCESSOR_ARCHITECTURE }
-            $taskbarFits = ($os.Build -ge 22000) -and ($arch -eq 'AMD64')
-            $complete = { param($dir) @($taskbarFiles | Where-Object { Test-Path -LiteralPath (Join-Path $dir $_) }).Count -eq $taskbarFiles.Count }
-
-            if (& $complete $taskbarBuilt) {
-                New-Item -ItemType Directory -Force $taskbarOut | Out-Null
-                foreach ($f in $taskbarFiles) { Copy-Item -LiteralPath (Join-Path $taskbarBuilt $f) -Destination $taskbarOut }
-                Good 'clear taskbar: using the copy built in this folder'
-            }
-            elseif ($fromRelease -and $ReleaseTaskbarSha256 -and $taskbarFits) {
-                $taskbarZip = Join-Path $temp 'taskbar.zip'
-                try {
-                    Get-File "https://github.com/$Repo/releases/download/$ReleaseTag/Nilam-$version-taskbar-x64.zip" $taskbarZip
-                    $actual = (Get-FileHash -LiteralPath $taskbarZip -Algorithm SHA256).Hash
-                    # These run inside Explorer: never install them unchecked.
-                    if ($actual -ine $ReleaseTaskbarSha256) { throw "they do not match their published checksum (expected $ReleaseTaskbarSha256, got $actual)" }
-                    Expand-Archive -LiteralPath $taskbarZip -DestinationPath $taskbarOut -Force
-                    if (-not (& $complete $taskbarOut)) { throw 'the download is incomplete' }
-                    Good 'clear taskbar: downloaded and checksum verified'
-                }
-                catch {
-                    if (Test-Path -LiteralPath $taskbarOut) { Remove-Item -LiteralPath $taskbarOut -Recurse -Force }
-                    Warn "the clear taskbar files could not be installed: $($_.Exception.Message). Everything else is unaffected."
-                }
-            }
-            elseif ($taskbarFits) {
-                Warn 'the clear taskbar is not included: it comes with published releases, or build it with taskbar\build.cmd'
-            }
-
-            $obj = Join-Path $stage 'bin\obj'
-            if (Test-Path $obj) { Remove-Item $obj -Recurse -Force }
+            elseif (-not (Test-Path -LiteralPath $taskbar)) { Warn 'the clear taskbar is not included in these files' }
 
             # ---------------------------------------------------------- stop running
-            # Only the copy in the folder being installed to - not every process
-            # that happens to share the name.
-            $running = @(Get-Process $AppId -ErrorAction SilentlyContinue |
-                Where-Object { $_.Path -and ($_.Path -ieq $exe) })
+            $running = @(Get-Running $exe)
             if ($running.Count -gt 0) {
                 # It saves and closes when asked; anything that ignores the
                 # request is stopped.
@@ -351,13 +299,11 @@ try {
 
             # ------------------------------------------------------------ copy files
             New-Item -ItemType Directory -Force $InstallDir | Out-Null
-            # These folders only ever hold files this installer put there, and
-            # are replaced whole rather than copied over. build.cmd compiles
-            # src\*.cs, so a source file left behind by an older version would be
-            # compiled into the new one. fonts\ is merged instead: it may hold a
-            # font the user added.
-            foreach ($folder in 'src', 'cli', 'assets', 'bin') {
-                $target = Join-Path $InstallDir $folder
+            # bin\ only ever holds files this installer put there, and is replaced
+            # whole. fonts\ is merged instead: it may hold a font the user added.
+            # The others are what 2.x was compiled from on the spot.
+            foreach ($old in 'bin', 'src', 'cli', 'assets', 'build.cmd', 'app.manifest') {
+                $target = Join-Path $InstallDir $old
                 if (Test-Path -LiteralPath $target) { Remove-Tree $target }
             }
             Copy-Item -Path (Join-Path $stage '*') -Destination $InstallDir -Recurse -Force
@@ -452,7 +398,7 @@ try {
         if ($NoPath) {
             Warn 'the nilam command was not put on PATH (-NoPath)'
         }
-        elseif ($haveCli) {
+        else {
             if (Set-UserPath (Join-Path $InstallDir 'bin\cli') $true) { Send-EnvironmentChanged }
             Good 'nilam command installed - open a new terminal and try: nilam version'
         }
@@ -461,8 +407,7 @@ try {
         if (-not $NoLaunch) {
             Start-Process -FilePath $exe -WorkingDirectory $InstallDir
             Start-Sleep -Seconds 2
-            $up = @(Get-Process $AppId -ErrorAction SilentlyContinue | Where-Object { $_.Path -ieq $exe })
-            if ($up.Count -gt 0) { Good 'the widgets are running' }
+            if (@(Get-Running $exe).Count -gt 0) { Good 'the widgets are running' }
             else { Warn "the widgets did not stay running. See widgets.log in $(Join-Path $env:APPDATA $AppId)" }
         }
 

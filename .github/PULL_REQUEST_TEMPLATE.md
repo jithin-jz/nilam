@@ -4,8 +4,7 @@
 
 ## How it was checked
 
-- [ ] `.\build.cmd` finishes with no warnings
-- [ ] `.\build.cmd tests` and `.\bin\Tests.exe` report no failures
+- [ ] In `rust\`: `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check` and `cargo test` are clean
 - [ ] Ran it against a scratch profile (`NILAM_STATE_DIR`) and looked at the result
 - [ ] Scripts changed: PSScriptAnalyzer is clean
 - [ ] User-visible change: added a line to `CHANGELOG.md`
