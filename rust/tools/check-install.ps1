@@ -49,6 +49,16 @@ $PS32 = "$env:SystemRoot\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
 function Invoke-Isolated($line, $shell = $PS64, $from = $Dist, $temp = "$root\Temp") {
   $script:out = (& $shell -NoProfile -ExecutionPolicy Bypass -Command ". '$PSScriptRoot\check-install-isolated.ps1' -Root '$root' -Key '$key' -Dist '$from' -Temp '$temp'; $line" 2>&1 | ForEach-Object { "$_" }) -join "`n"
 }
+# The same, started as a program does that was itself started from PowerShell 7: with
+# that one's modules in front, which Windows PowerShell cannot use.
+function Invoke-FromSeven($line, $shell = $PS64) {
+  $start = [Diagnostics.ProcessStartInfo]::new($shell)
+  '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', ". '$PSScriptRoot\check-install-isolated.ps1' -Root '$root' -Key '$key' -Dist '$Dist' -Temp '$root\Temp'; $line" | ForEach-Object { $start.ArgumentList.Add($_) }
+  $start.Environment['PSModulePath'] = "$PSHOME\Modules;$env:ProgramFiles\WindowsPowerShell\Modules;$env:SystemRoot\System32\WindowsPowerShell\v1.0\Modules"
+  $start.RedirectStandardInput = $start.RedirectStandardOutput = $true
+  $process = [Diagnostics.Process]::Start($start); $process.StandardInput.Close()
+  $script:out = $process.StandardOutput.ReadToEnd(); $process.WaitForExit()
+}
 function Get-Key($path) { [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey("$key\$path", $true) }
 function Get-Listed($name) { $k = Get-Key 'Software\Microsoft\Windows\CurrentVersion\Uninstall\Nilam'; if ($k) { $k.GetValue($name) } }
 function Get-Startup { $k = Get-Key 'Software\Microsoft\Windows\CurrentVersion\Run'; if ($k) { $k.GetValue('Nilam') } }
@@ -116,6 +126,14 @@ try {
   Check 'the added font stays, old files do not' ((Test-Path "$dir\fonts\Mine.otf") -and -not (Test-Path "$dir\bin\left-over.dll"))
   Check 'PATH has the command once' ((Get-UserPath) -ceq "$userPath$dir\bin\cli;") (Get-UserPath)
 
+  '-- an update from PowerShell 7'
+  $app = (Get-App).ProcessId
+  $own = Join-Path $root 'Nilam-update'; [void](New-Item -ItemType Directory $own); Copy-Item "$Dist\install.ps1" $own
+  Invoke-FromSeven "& '$own\install.ps1' -InstallDir '$dir'; `"code `$LASTEXITCODE`"" $PS32
+  Check 'it ends well' ($out -match '(?m)^Done\.' -and $out -match 'checksum verified' -and $out -notmatch 'WARN|FAIL|Press Enter' -and (Get-App).ProcessId -ne $app) $out
+  Invoke-FromSeven "& '$own\install.ps1' -InstallDir '$dir' -Ref v2.3.2; `"code `$LASTEXITCODE`""
+  Check 'a failure stays on the screen until it is read' ($out -match 'FAIL.*(?s).*Press Enter.*code 1') $out
+
   '-- a repair from the install folder itself'
   Invoke-Isolated "& '$dir\install.ps1' -NoLaunch; `"code `$LASTEXITCODE`""
   Check 'it ends well' ($out -match '(?m)^Done\.' -and $out -match 'installing from this folder' -and (Test-Path $exe) -and (Get-App).Count -eq 0) $out
@@ -123,7 +141,7 @@ try {
   '-- removing it'
   Set-Content "$root\State\notes.txt" 'milk'
   $data = "$root\Roaming\Nilam"; [void](New-Item -ItemType Directory $data); Set-Content "$data\notes.txt" 'milk'
-  Invoke-Isolated "& '$dir\uninstall.ps1' -InstallDir '$dir'"
+  Invoke-FromSeven "& '$dir\uninstall.ps1' -InstallDir '$dir'"
   Check 'the folder is gone' (-not (Test-Path $dir)) $out
   Check 'and every entry' (-not (Test-Path "$root\Programs\Nilam.lnk") -and -not (Get-Listed 'DisplayName') -and -not (Get-Startup))
   Check 'PATH is what it was' ((Get-UserPath) -ceq $userPath) (Get-UserPath)

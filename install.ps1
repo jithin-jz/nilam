@@ -47,6 +47,13 @@ try {
         $ErrorActionPreference = 'Stop'
         $ProgressPreference = 'SilentlyContinue'    # the progress bar makes downloads several times slower
 
+        # `nilam update` typed in PowerShell 7 hands that one's module folders down to
+        # this Windows PowerShell, which then finds no Get-FileHash. Its own go first.
+        # Only in a process of its own: piped into iex, this is the user's session.
+        if ($PSCommandPath -and $PSVersionTable.PSVersion.Major -lt 6) {
+            $env:PSModulePath = (Join-Path $PSHOME 'Modules') + ';' + $env:PSModulePath
+        }
+
         $Repo = 'jithin-jz/nilam'
         $AppId = 'Nilam'            # folder, registry and process name
         $AppName = 'Nilam'          # the name a person reads
@@ -424,6 +431,12 @@ catch {
     Write-Host ''
     Write-Host "  FAIL  $($_.Exception.Message)" -ForegroundColor Red
     Write-Host ''
+    # `nilam update` runs this from a folder of that name, in a window that closes
+    # with it.
+    if ($PSScriptRoot -and (Split-Path $PSScriptRoot -Leaf) -eq 'Nilam-update') {
+        Write-Host '  Press Enter to close this window.'
+        [void][Console]::ReadLine()
+    }
     $failed = $true
 }
 

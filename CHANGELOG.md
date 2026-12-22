@@ -5,6 +5,15 @@ published under the name Desktop Widgets. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [3.0.1] - 2026-12-22
+
+### Fixed
+
+- **`nilam update` works when typed in PowerShell 7.** The installer stopped there
+  before it had changed anything, in 2.x too. This also helps when you update from
+  2.x, because the installer always comes from the latest release.
+- When an update fails, its window stays open until you have read why.
+
 ## [3.0.0] - 2026-12-22
 
 ### Changed

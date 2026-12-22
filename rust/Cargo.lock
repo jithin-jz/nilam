@@ -4,7 +4,7 @@ version = 4
 
 [[package]]
 name = "nilam-app"
-version = "3.0.0"
+version = "3.0.1"
 dependencies = [
  "nilam-core",
  "nilam-net",
@@ -17,7 +17,7 @@ dependencies = [
 
 [[package]]
 name = "nilam-cli"
-version = "3.0.0"
+version = "3.0.1"
 dependencies = [
  "nilam-core",
  "nilam-net",
@@ -27,7 +27,7 @@ dependencies = [
 
 [[package]]
 name = "nilam-core"
-version = "3.0.0"
+version = "3.0.1"
 dependencies = [
  "unicode-general-category",
  "windows",
@@ -35,14 +35,14 @@ dependencies = [
 
 [[package]]
 name = "nilam-net"
-version = "3.0.0"
+version = "3.0.1"
 dependencies = [
  "windows",
 ]
 
 [[package]]
 name = "nilam-oracle"
-version = "3.0.0"
+version = "3.0.1"
 dependencies = [
  "nilam-core",
 ]
