@@ -5,7 +5,8 @@
 use std::path::Path;
 
 use nilam_core::layout::CardId;
-use nilam_core::settings::Settings;
+use nilam_core::nls::{Culture, WallTime};
+use nilam_core::settings::{ClockChoice, Settings};
 use nilam_core::stats;
 use nilam_core::weather::{CREDIT_URL, WeatherReading};
 use windows::Win32::Foundation::SIZE;
@@ -272,4 +273,140 @@ fn the_weather_card_links_to_where_its_data_is_from() {
         card.handle(&corner, &mut cx);
         assert_eq!((cx.handled, cx.open), (true, Some(Open::Url(CREDIT_URL))));
     }
+}
+
+/// A picture nobody drew, for the README: a low sun over water, as a `.bmp`.
+fn cover() -> Vec<u8> {
+    const SIDE: u16 = 288;
+    let side = u32::from(SIDE);
+    let mut file = b"BM".to_vec();
+    for number in [
+        54 + side * side * 4,
+        0,
+        54,
+        40,
+        side,
+        side,
+        1 | 32 << 16,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+    ] {
+        file.extend(number.to_le_bytes());
+    }
+    let mix = |from: [f32; 3], to: [f32; 3], part: f32| [0, 1, 2].map(|i| from[i] + (to[i] - from[i]) * part);
+    // From the bottom row up, blue first.
+    for y in (0..SIDE).rev().map(|y| f32::from(y) / f32::from(SIDE)) {
+        for x in (0..SIDE).map(|x| f32::from(x) / f32::from(SIDE)) {
+            let mut color = mix([74.0, 32.0, 28.0], [122.0, 84.0, 214.0], y);
+            let is_sun = (x - 0.5).hypot(y - 0.52) < 0.27;
+            let is_wave = y > 0.52 && (y * 17.0).fract() < (y - 0.45) * 1.6;
+            if is_sun && !is_wave {
+                color = mix([150.0, 214.0, 255.0], [118.0, 110.0, 250.0], (y - 0.25) / 0.54);
+            }
+            #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "0 to 255")]
+            file.extend(color.map(|value| value as u8));
+            file.push(255);
+        }
+    }
+    file
+}
+
+/// The cards in the README's picture, which `tools/make-readme-images.ps1` puts
+/// together. Nothing in it is anybody's.
+#[test]
+fn readme_cards() {
+    const SCALE: f32 = 1.5;
+    let _com = Com::start().unwrap();
+    let window = Window::card("sample", false).unwrap();
+    let folder = std::env::temp_dir().join(format!("nilam-readme-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let notes = folder.join("notes.txt");
+    std::fs::write(
+        &notes,
+        "Buy milk\r\nBook train tickets\r\nReturn the library books",
+    )
+    .unwrap();
+    // Only the font everybody gets.
+    let font = "Michroma-Regular.ttf";
+    let fonts = Path::new(env!("CARGO_MANIFEST_DIR")).join(r"..\..\..\fonts");
+    std::fs::copy(fonts.join(font), folder.join(font)).unwrap();
+
+    let morning = WallTime {
+        year: 2026,
+        month: 10,
+        day: 17,
+        hour: 9,
+        minute: 41,
+        second: 0,
+    };
+    let clock = Clock::at(morning, ClockChoice::Auto, &Culture::named("en-US"));
+    let reading = WeatherReading {
+        temp: 28,
+        high: 33,
+        low: 25,
+        description: "Partly cloudy",
+        glyph: ' ',
+        code: 2,
+        is_day: true,
+    };
+    let art = imaging::square(&Source::Bytes(&cover()), 144).unwrap();
+    let mut cards: Vec<(CardId, Box<dyn Card>)> = vec![
+        (CardId::Clock, Box::new(clock)),
+        (
+            CardId::Weather,
+            Box::new(Weather::sample(&window, "Kozhikode", reading)),
+        ),
+        (
+            CardId::Media,
+            Box::new(Media::sample(
+                &window,
+                "Night Drive",
+                "Sample Artist",
+                0.42,
+                Some(art),
+            )),
+        ),
+        (CardId::System, Box::new(System::default())),
+        (CardId::Battery, Box::new(Battery::default())),
+        (
+            CardId::Notes,
+            Box::new(Notes::new(&window, SCALE, notes).unwrap()),
+        ),
+        (CardId::DayBanner, Box::new(DayBanner::sample("SATURDAY", 640.0))),
+    ];
+    let stats = Reading {
+        cpu_percent: Some(12),
+        ram_percent: Some(61),
+        disk_free: Some(268 << 30),
+        battery: stats::Battery {
+            percent: Some(82),
+            on_mains: false,
+            charging: false,
+        },
+    };
+    let (settings, theme) = (Settings::default(), Theme::new(80, false));
+    let mut painter = Painter::new(f64::from(SCALE), Some(folder.clone())).unwrap();
+    for (id, card) in &mut cards {
+        card.handle(&Event::Stats(&stats), &mut Context::new(&settings, &window));
+        let (width, height) = super::size(*id);
+        #[expect(clippy::cast_possible_truncation, reason = "a few hundred pixels")]
+        let size = SIZE {
+            cx: (width * SCALE) as i32,
+            cy: (height * SCALE) as i32,
+        };
+        let pixels = painter
+            .sample(size, card.shadow(), |canvas| card.paint(canvas, &theme))
+            .unwrap();
+        assert!(pixels.iter().any(|&value| value > 200), "{} is blank", id.name());
+        if let Some(folder) = std::env::var_os("NILAM_SAMPLES") {
+            let file = format!("readme-{}-{}x{}.bgra", id.name(), size.cx, size.cy);
+            std::fs::write(Path::new(&folder).join(file), pixels).unwrap();
+        }
+    }
+    drop((cards, painter));
+    std::fs::remove_dir_all(folder).unwrap();
 }

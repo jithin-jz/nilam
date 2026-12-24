@@ -1,7 +1,8 @@
 //! The time, the day and the date.
 
 use nilam_core::layout::CardId;
-use nilam_core::nls::Culture;
+use nilam_core::nls::{Culture, WallTime};
+use nilam_core::settings::ClockChoice;
 use nilam_core::time_text;
 use windows::core::Result;
 
@@ -20,19 +21,24 @@ pub struct Clock {
     date: String,
 }
 
+impl Clock {
+    pub fn at(now: WallTime, choice: ClockChoice, culture: &Culture) -> Self {
+        let reading = time_text::format(now, choice, culture);
+        Self {
+            time: reading.time,
+            am_pm: reading.am_pm,
+            day: culture.date(now, "dddd"),
+            date: culture.date(now, "d MMMM yyyy"),
+        }
+    }
+}
+
 impl Card for Clock {
     fn handle(&mut self, event: &Event, cx: &mut Context) {
         if !matches!(event, Event::Shown | Event::Minute) {
             return;
         }
-        let (now, culture) = (display::now(), Culture::User);
-        let reading = time_text::format(now, cx.settings.clock, &culture);
-        let fresh = Self {
-            time: reading.time,
-            am_pm: reading.am_pm,
-            day: culture.date(now, "dddd"),
-            date: culture.date(now, "d MMMM yyyy"),
-        };
+        let fresh = Self::at(display::now(), cx.settings.clock, &Culture::User);
         cx.repaint = *self != fresh;
         *self = fresh;
     }

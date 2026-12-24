@@ -13,8 +13,8 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/desktop.png" width="100%"
-       alt="A Windows 11 desktop with Nilam running over a dark McLaren wallpaper: TUESDAY in large spaced capitals across the top; on the right a clock, weather for Kozhikode, a now-playing card with a wave progress bar, system stats, battery and notes; the taskbar below is fully transparent.">
+  <img src="docs/images/hero.png" width="100%"
+       alt="A desktop with Nilam running: SATURDAY in large spaced capitals across the top; on the right a clock, weather for Kozhikode, a now-playing card with a wave progress bar, system stats, battery and notes.">
 </p>
 
 <p align="center">

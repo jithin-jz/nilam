@@ -1385,6 +1385,8 @@ impl Handler for SettingsWindow {
 
 #[cfg(test)]
 mod tests {
+    use nilam_core::settings::Settings;
+
     use super::form::tests::place;
     use super::*;
     use crate::platform::background::Com;
@@ -1409,6 +1411,62 @@ mod tests {
         this.form.borrow_mut().start_search("Place");
         this.form.borrow_mut().end_search("Place", Some(places.collect()));
         this.refresh();
+    }
+
+    /// All of the page at once, as if a screen were that tall, for the README's
+    /// picture. `tools/make-readme-images.ps1` puts a frame around it.
+    #[test]
+    fn readme_settings() {
+        const SCALE: f32 = 1.5;
+        const WIDTH: i32 = 1020;
+        let (_com, mut this) = window();
+        let mut settings = Settings::default();
+        settings.launcher = true;
+        settings.clear_taskbar = true;
+        settings.photo_folder = r"C:\Users\you\Pictures\wallpaper".to_owned();
+        let around = Surroundings {
+            has_battery: true,
+            taskbar_problem: None,
+            starts_with_windows: true,
+            default_folder: String::new(),
+        };
+        let mut form = Form::new(settings, around);
+        let screen = Screen::new(
+            "Built-in display".to_owned(),
+            "Laptop screen".to_owned(),
+            Some(60),
+        );
+        form.screens = Screens::Found(vec![screen]);
+        form.start_search("Kozhikode");
+        let kozhikode = GeoPlace {
+            region: Some("Kerala".to_owned()),
+            ..place("Kozhikode", "India")
+        };
+        form.end_search("Kozhikode", Some(vec![kozhikode]));
+
+        // Windows' own accent colour, not the one chosen here.
+        let palette = Palette::new(true, None);
+        this.grid = Grid(SCALE);
+        this.painter.replace(Painter::opaque(f64::from(SCALE)).unwrap());
+        this.palette.set(palette);
+        let editors = Editors::new(&this.window, &palette, this.grid).unwrap();
+        editors.city.set_text("Kozhikode").unwrap();
+        editors.folder.set_text(&form.folder(str::to_owned)).unwrap();
+        this.editors.replace(editors);
+        this.form.replace(form);
+
+        this.arrange(SIZE { cx: WIDTH, cy: 9000 });
+        #[expect(clippy::cast_possible_truncation, reason = "a few thousand pixels")]
+        let cy = ((this.page.borrow().height + FOOTER_HEIGHT) * SCALE).ceil() as i32 + 1;
+        let size = SIZE { cx: WIDTH, cy };
+        this.arrange(size);
+        assert!(!this.page.borrow().has_scroll_bar);
+        let pixels =
+            this.with_scene(|painter, scene| painter.sample(size, None, |canvas| scene.paint(canvas)));
+        if let Some(folder) = std::env::var_os("NILAM_SAMPLES") {
+            let file = Path::new(&folder).join(format!("readme-Settings-{WIDTH}x{cy}.bgra"));
+            std::fs::write(file, pixels.unwrap()).unwrap();
+        }
     }
 
     #[test]

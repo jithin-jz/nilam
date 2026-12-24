@@ -6,14 +6,11 @@
         layout-light/dark    where the cards go on a tall and on a short screen
         perf-light/dark      the measured idle cost, 2.3.2 against 3.0
 
-    These pictures are made with the C# app that 3.0 was ported from, which
-    looks the same but for a pixel here and there.
-
-    Nothing here is drawn by hand. The cards and the settings window are built
-    from the app's own markup - loaded out of bin\Nilam.exe - and filled with
-    sample values through the app's own formatting code. The layouts come from
-    LayoutPlanner. So when the app changes, running this again brings the
-    pictures up to date:
+    Nothing here is drawn by hand. The cards and the settings window are painted
+    by the app itself, in its tests named readme_*, with sample content. The
+    layouts come from the C# app's LayoutPlanner, which the Rust one is compared
+    with. So when the app changes, running this again brings the pictures up to
+    date. It needs Rust, see rust\README.md:
 
         .\build.cmd
         powershell -ExecutionPolicy Bypass -File tools\make-readme-images.ps1
@@ -46,7 +43,6 @@ $all = [Reflection.BindingFlags]'Static, Instance, Public, NonPublic'
 function Get-AppType([string]$name) { $asm.GetType("Nilam.$name", $true) }
 function Get-Static([string]$type, [string]$field) { (Get-AppType $type).GetField($field, $all).GetValue($null) }
 function Get-Field($object, [string]$field) { $object.GetType().GetField($field, $all).GetValue($object) }
-function Set-Field($object, [string]$field, $value) { $object.GetType().GetField($field, $all).SetValue($object, $value) }
 function Invoke-App([string]$type, [string]$method, [object[]]$arguments) {
     # PowerShell hands some objects over inside a wrapper, which reflection
     # will not accept in place of the real thing; unwrap each argument.
@@ -58,18 +54,7 @@ function Invoke-App([string]$type, [string]$method, [object[]]$arguments) {
 }
 function ConvertTo-Brush([string]$colour) { (New-Object Windows.Media.BrushConverter).ConvertFromString($colour) }
 
-# ---------------------------------------------------------------- sample values
-# Everything shown on the cards. Sample data, not anybody's desktop.
-$culture = New-Object Globalization.CultureInfo('en-US', $false)
-$now = [datetime]'2026-10-17T09:41:00'              # a Saturday
-$place = 'Kozhikode'
-$forecast = '{"current":{"temperature_2m":28.3,"weather_code":2,"is_day":1},' +
-            '"daily":{"temperature_2m_max":[33.1],"temperature_2m_min":[24.8]}}'
-$track = @{ Title = 'Night Drive'; Artist = 'Sample Artist'; Progress = 0.42 }
-$system = @{ Cpu = 12; Ram = 61; DiskFreeGb = 268 }
-$batteryPercent = 82
-$notes = "Tag v2.0.0`r`nBuy milk`r`nBook train tickets"
-
+# ---------------------------------------------------------------- measured values
 # Measured on one machine (1920x1200 at 150%, nothing playing), both versions
 # running side by side over the same minute. See docs\ARCHITECTURE.md.
 $measured = @(
@@ -99,19 +84,24 @@ function Save-Text([string]$path, [string]$text) {
     Write-Host ("  {0}  {1:N1} KB" -f (Split-Path -Leaf $path), ((Get-Item $path).Length / 1KB))
 }
 
-$theme = Invoke-App 'Theme' 'From' @([Activator]::CreateInstance((Get-AppType 'Settings'), $true), $false)
+# ---------------------------------------------------------------- the app's own pictures
+$scale = 1.5
+$samples = Join-Path $env:TEMP ('nilam-readme-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $samples | Out-Null
+trap { Remove-Item -Recurse $samples -ErrorAction SilentlyContinue; break }
+$env:NILAM_SAMPLES = $samples
+Push-Location (Join-Path $Repo 'rust')
+try { cargo test --quiet --locked -p nilam-app readme_ } finally { Pop-Location; $env:NILAM_SAMPLES = $null }
+if ($LASTEXITCODE -ne 0) { throw 'The app could not paint its pictures.' }
 
-# Builds one card from the app's markup and hands back its window, so named
-# elements can be looked up before the content is lifted out of it.
-function New-CardWindow([string]$markupName) {
-    $xaml = Invoke-App 'Markup' 'Window' @((Get-Static 'Markup' $markupName), $theme)
-    return [Windows.Markup.XamlReader]::Parse($xaml)
-}
-
-function Remove-FromWindow($window) {
-    $content = $window.Content
-    $window.Content = $null
-    return $content
+# One of them, as large as it is on a screen at 100%. The size is in its name.
+function Get-Sample([string]$name) {
+    $file = Get-Item (Join-Path $samples "readme-$name-*.bgra")
+    $width, $height = [int[]]($file.BaseName -split '-')[-1].Split('x')
+    $bitmap = [Windows.Media.Imaging.BitmapSource]::Create(
+        $width, $height, (96 * $scale), (96 * $scale), [Windows.Media.PixelFormats]::Pbgra32, $null,
+        [IO.File]::ReadAllBytes($file.FullName), ($width * 4))
+    New-Object Windows.Controls.Image -Property @{ Source = $bitmap; Width = $width / $scale; Height = $height / $scale }
 }
 
 # ====================================================================== hero.png
@@ -140,7 +130,7 @@ $back.Width = $workArea.Width; $back.Height = $workArea.Height; $back.Fill = $sk
 foreach ($glow in @(@('#662FB3A8', 260, 560, 620), @('#55FF9A6B', 1010, 110, 520), @('#404C7DFF', 660, 330, 700))) {
     $brush = New-Object Windows.Media.RadialGradientBrush
     $brush.GradientStops.Add((New-Object Windows.Media.GradientStop(([Windows.Media.ColorConverter]::ConvertFromString($glow[0])), 0)))
-    $brush.GradientStops.Add((New-Object Windows.Media.GradientStop(([Windows.Media.ColorConverter]::ConvertFromString('#00000000')), 1)))
+    $brush.GradientStops.Add((New-Object Windows.Media.GradientStop(([Windows.Media.ColorConverter]::ConvertFromString(($glow[0] -replace '^#..', '#00'))), 1)))
     $spot = New-Object Windows.Shapes.Ellipse
     $spot.Width = $glow[3]; $spot.Height = $glow[3]; $spot.Fill = $brush
     [Windows.Controls.Canvas]::SetLeft($spot, $glow[1] - ($glow[3] / 2))
@@ -148,151 +138,24 @@ foreach ($glow in @(@('#662FB3A8', 260, 560, 620), @('#55FF9A6B', 1010, 110, 520
     [void]$scene.Children.Add($spot)
 }
 
-function Add-ToScene($element, [string]$cardName) {
-    $rect = $spots[$cardName]
-    [Windows.Controls.Canvas]::SetLeft($element, $rect.Left)
-    [Windows.Controls.Canvas]::SetTop($element, $rect.Top)
-    [void]$scene.Children.Add($element)
+foreach ($name in $names) {
+    $card = Get-Sample $name
+    [Windows.Controls.Canvas]::SetLeft($card, $spots[$name].Left)
+    [Windows.Controls.Canvas]::SetTop($card, $spots[$name].Top)
+    [void]$scene.Children.Add($card)
 }
 
-# ---- clock: through TimeText, exactly as the card formats it
-$w = New-CardWindow 'Clock'
-$reading = Invoke-App 'TimeText' 'Format' @($now, [Enum]::Parse((Get-AppType 'ClockChoice'), 'Auto'), $culture)
-$w.FindName('TimeText').Text = Get-Field $reading 'Time'
-$w.FindName('AmPmText').Text = Get-Field $reading 'AmPm'
-$w.FindName('DayText').Text = $now.ToString('dddd', $culture)
-$w.FindName('DateText').Text = $now.ToString('dd MMM yyyy', $culture).ToUpper($culture)
-Add-ToScene (Remove-FromWindow $w) 'Clock'
-
-# ---- weather: a sample response through Weather.Parse
-$w = New-CardWindow 'Weather'
-$weather = Invoke-App 'Weather' 'Parse' @($forecast)
-$degree = [string][char]0x00B0
-$w.FindName('WxPlace').Text = $place.ToUpper($culture)
-$w.FindName('WxTemp').Text = "$(Get-Field $weather 'Temp')$degree"
-$w.FindName('WxIcon').Text = Get-Field $weather 'Glyph'
-$w.FindName('WxDesc').Text = Get-Field $weather 'Description'
-$w.FindName('WxRange').Text = "H:$(Get-Field $weather 'High')$degree   L:$(Get-Field $weather 'Low')$degree"
-Add-ToScene (Remove-FromWindow $w) 'Weather'
-
-# ---- media: a track with no cover art, so the equaliser shows and no artwork is borrowed
-$w = New-CardWindow 'Media'
-$w.FindName('MediaTitle').Text = $track.Title
-$w.FindName('MediaArtist').Text = $track.Artist
-$w.FindName('BtnPlay').Content = [string][char]0xE769          # playing, so the button offers pause
-$heights = 0.85, 0.52, 0.62, 0.92
-for ($i = 1; $i -le 4; $i++) { $w.FindName("Beat$i").RenderTransform.ScaleY = $heights[$i - 1] }
-$wave = (Get-AppType 'MediaCard').GetMethod('MakeWaveGeometry', $all).Invoke($null, $null)
-$w.FindName('WaveDim').Data = $wave
-$w.FindName('WaveLit').Data = $wave
-$waveWidth = Get-Static 'Markup' 'WaveWidth'
-$waveHeight = Get-Static 'Markup' 'WaveHeight'
-$w.FindName('WaveLit').Clip = New-Object Windows.Media.RectangleGeometry((New-Object Windows.Rect(0, 0, ($waveWidth * $track.Progress), $waveHeight)))
-Add-ToScene (Remove-FromWindow $w) 'Media'
-
-# ---- system and battery
-$barMax = 124.0                                                # Card.BarMax: the inner width of a small card
-$w = New-CardWindow 'SysStats'
-$w.FindName('CpuText').Text = "$($system.Cpu)%"
-$w.FindName('CpuBar').Width = $barMax * $system.Cpu / 100
-$w.FindName('RamText').Text = "$($system.Ram)%"
-$w.FindName('RamBar').Width = $barMax * $system.Ram / 100
-$w.FindName('DiskText').Text = "$($system.DiskFreeGb) GB FREE"
-Add-ToScene (Remove-FromWindow $w) 'System'
-
-$w = New-CardWindow 'Battery'
-$snapshot = [Activator]::CreateInstance((Get-AppType 'StatsSnapshot'), $true)
-Set-Field $snapshot 'BatteryPercent' $batteryPercent
-$w.FindName('BattText').Text = "$batteryPercent%"
-$w.FindName('BattStatus').Text = Invoke-App 'Stats' 'BatteryStatus' @($snapshot)
-$w.FindName('BattBar').Width = $barMax * $batteryPercent / 100
-Add-ToScene (Remove-FromWindow $w) 'Battery'
-
-# ---- notes
-$w = New-CardWindow 'Notes'
-$w.FindName('NotesBox').Text = $notes
-Add-ToScene (Remove-FromWindow $w) 'Notes'
-
-# ---- banner: the bundled font, split and sized by the same rules DayBanner uses
-$w = New-CardWindow 'DayBanner'
-$row = $w.FindName('BannerRow')
-$fontFolder = New-Object Uri((Join-Path $Repo 'fonts') + '\')
-$michroma = New-Object Windows.Media.FontFamily($fontFolder, './#Michroma, Segoe UI')
-$bannerFont = Get-AppType 'BannerFont'
-$tracking = $bannerFont.GetField('MichromaTracking', $all).GetRawConstantValue()
-$fontScale = $bannerFont.GetField('MichromaScale', $all).GetRawConstantValue()
-$dayBanner = Get-AppType 'DayBanner'
-$baseSize = $dayBanner.GetField('BaseSize', $all).GetRawConstantValue()
-$minScale = $dayBanner.GetField('MinScale', $all).GetRawConstantValue()
-$word = Invoke-App 'BannerText' 'DayName' @($now, $culture)
-$splitArguments = [object[]]@($word, $false)
-$pieces = (Get-AppType 'BannerText').GetMethod('Pieces', $all).Invoke($null, $splitArguments)
-$isTracked = $splitArguments[1]
-
-function Set-BannerWord([double]$size) {
-    $row.Children.Clear()
-    for ($i = 0; $i -lt $pieces.Count; $i++) {
-        $letter = New-Object Windows.Controls.TextBlock
-        $letter.Text = $pieces[$i]
-        $letter.FontFamily = $michroma
-        $letter.FontSize = $size
-        $letter.Foreground = ConvertTo-Brush '#F2FFFFFF'
-        if ($isTracked -and $i -lt $pieces.Count - 1) { $letter.Margin = New-Object Windows.Thickness(0, 0, ($tracking * $size), 0) }
-        [void]$row.Children.Add($letter)
-    }
-}
-$size = $baseSize * $fontScale
-Set-BannerWord $size
-$row.Measure((New-Object Windows.Size([double]::PositiveInfinity, [double]::PositiveInfinity)))
-$limit = Get-Field $plan 'BannerMaxTextWidth'
-if ($row.DesiredSize.Width -gt $limit) { Set-BannerWord ($size * [Math]::Max($minScale, $limit / $row.DesiredSize.Width)) }
-Add-ToScene (Remove-FromWindow $w) 'DayBanner'
-
-[void](Save-Png $scene $workArea.Width $workArea.Height 1.25 (Join-Path $out 'hero.png'))
+[void](Save-Png $scene $workArea.Width $workArea.Height $scale (Join-Path $out 'hero.png'))
 
 # ================================================================== settings.png
 # Drawn in the dark theme, to sit with the cards in hero.png. The default
 # Windows accent is used, not this machine's.
-$dialogTheme = Invoke-App 'DialogTheme' 'Make' @($true, $false, $null)
-$dialog = [Windows.Markup.XamlReader]::Parse((Invoke-App 'SettingsWindow' 'Markup' @($dialogTheme)))
-$dialog.FindName('PlaceText').Text = $place
-$dialog.FindName('CityBox').Text = $place
-$list = $dialog.FindName('CityList')
-[void]$list.Items.Add("$place, Kerala, India")
-$list.SelectedIndex = 0
-$list.Visibility = 'Visible'
-foreach ($checked in 'UnitAuto', 'ClockAuto', 'IdlePhotos', 'ClearTaskbar', 'LauncherBox', 'StartupBox') { $dialog.FindName($checked).IsChecked = $true }
-foreach ($n in $names) { $dialog.FindName("Card$n").IsChecked = $true }
-$dialog.FindName('PhotoFolder').Text = 'C:\Users\you\Pictures\wallpaper'
-$dialog.FindName('BrightnessStatus').Text = 'Changes show as you drag. Cancel puts them back.'
-[void]$dialog.FindName('BrightnessRows').Children.Add((Invoke-App 'SettingsWindow' 'BrightnessRow' @($dialog, 'Built-in display', 'Laptop screen', 60)))
-$dialog.FindName('OpacitySlider').Value = 80
-$dialog.FindName('OpacityText').Text = '80%'
-$dialog.FindName('VersionRun').Text = "Nilam $((Get-Content (Join-Path $Repo 'VERSION') -TotalCount 1).Trim())"
-
-# The content is moved into a holder that takes the window's resources, and
-# the text settings it would have inherited from the window, with it. The
-# whole page is drawn, as though the window were tall enough not to scroll.
-$body = $dialog.Content
-$bodyWidth = 680
-$dialog.Content = $null
-$holder = New-Object Windows.Controls.Border
-$holder.Resources = $dialog.Resources
-$holder.Background = $dialog.Background
-$holder.Child = $body
-[Windows.Documents.TextElement]::SetForeground($holder, $dialog.Foreground)
-[Windows.Documents.TextElement]::SetFontFamily($holder, $dialog.FontFamily)
-[Windows.Documents.TextElement]::SetFontSize($holder, $dialog.FontSize)
-[Windows.Media.TextOptions]::SetTextFormattingMode($holder, 'Display')
-$holder.Measure((New-Object Windows.Size($bodyWidth, [double]::PositiveInfinity)))
-$bodyHeight = [Math]::Ceiling($holder.DesiredSize.Height)
-$tmp = Join-Path $env:TEMP ("nilam-settings-body-" + [guid]::NewGuid().ToString('N') + ".png")
-[void](Save-Png $holder $bodyWidth $bodyHeight 1.5 $tmp)
+$picture = Get-Sample 'Settings'
 
 # A plain frame standing in for the window's title bar, which the app gives
 # the page's own colour.
 $frame = New-Object Windows.Controls.Border
-$frame.Background = $dialog.Background
+$frame.Background = ConvertTo-Brush '#FF202020'
 $frame.BorderBrush = ConvertTo-Brush '#FF3A3A3A'
 $frame.BorderThickness = New-Object Windows.Thickness(1)
 $frame.CornerRadius = New-Object Windows.CornerRadius(8)
@@ -310,17 +173,12 @@ $icon.Source = ($decoder.Frames | Sort-Object PixelWidth | Where-Object { $_.Pix
 [void]$title.Children.Add($icon)
 [void]$title.Children.Add((New-Object Windows.Controls.TextBlock -Property @{ Text = 'Nilam settings'; FontFamily = (New-Object Windows.Media.FontFamily('Segoe UI')); FontSize = 12; VerticalAlignment = 'Center'; Foreground = (ConvertTo-Brush '#FFE0E0E0') }))
 [void]$stack.Children.Add($title)
-$picture = New-Object Windows.Controls.Image -Property @{ Width = $bodyWidth; Height = $bodyHeight; Stretch = 'Fill' }
-$loaded = New-Object Windows.Media.Imaging.BitmapImage
-$loaded.BeginInit(); $loaded.CacheOption = 'OnLoad'; $loaded.UriSource = New-Object Uri($tmp); $loaded.EndInit()
-$picture.Source = $loaded
-[Windows.Media.RenderOptions]::SetBitmapScalingMode($picture, 'HighQuality')
 [void]$stack.Children.Add($picture)
 $frame.Child = $stack
 $canvas = New-Object Windows.Controls.Grid
 [void]$canvas.Children.Add($frame)
-[void](Save-Png $canvas ($bodyWidth + 34) ($bodyHeight + 32 + 34) 1.5 (Join-Path $out 'settings.png'))
-Remove-Item $tmp -ErrorAction SilentlyContinue
+[void](Save-Png $canvas ($picture.Width + 34) ($picture.Height + 32 + 34) $scale (Join-Path $out 'settings.png'))
+Remove-Item -Recurse $samples
 
 # ============================================================== layout-*.svg
 # Two work areas through LayoutPlanner: the tall one fits all four rows in one
