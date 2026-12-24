@@ -5,6 +5,14 @@ published under the name Desktop Widgets. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [3.1.1] - 2026-12-24
+
+### Fixed
+
+- The weather card has its link to Open-Meteo again, small, in the bottom right corner.
+  Their terms ask for one wherever their data is shown, and 3.1.0 only had it in the
+  card's right-click menu and in the settings window.
+
 ## [3.1.0] - 2026-12-24
 
 ### Changed

@@ -58,7 +58,7 @@ Weather data by Open-Meteo.com - https://open-meteo.com/
 The data is offered under the Creative Commons Attribution 4.0 International
 licence (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/. No Open-Meteo
 code or data is included in this repository; the app requests it while running
-and shows a credit in the weather card's menu and in the settings window.
+and shows a credit with a link on the weather card and in the settings window.
 
 Open-Meteo's free API is for non-commercial use. A version of this app that is
 sold, carries advertising or requires a subscription would need one of

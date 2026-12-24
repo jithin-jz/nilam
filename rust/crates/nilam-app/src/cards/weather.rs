@@ -16,16 +16,19 @@ use nilam_net::Request;
 use windows::core::Result;
 
 use super::{
-    ASCENT, BODY, BODY_TOP, Card, Context, Event, FIGURE, FIGURE_TOP, FOOT_TOP, LEFT, Open, label, panel,
-    room,
+    ASCENT, At, BODY, BODY_TOP, Card, Context, Event, FIGURE, FIGURE_TOP, FOOT_TOP, LEFT, Open, drop_beside,
+    label, panel, room,
     sky::{self, Sky},
+    text,
 };
 use crate::log;
 use crate::platform::background::Background;
-use crate::platform::canvas::{Area, Canvas};
-use crate::platform::window::{MenuItem, Window};
+use crate::platform::canvas::{Area, Canvas, Font, Weight};
+use crate::platform::window::{Cursor, MenuItem, Pointer, Window};
 use crate::platform::{display, machine};
-use crate::theme::{TEXT, Theme};
+use crate::theme::{HINT, TEXT, Theme};
+
+const CREDIT: Font = text(9.0, Weight::Regular);
 
 mod timer {
     pub const CYCLE: usize = 1;
@@ -85,6 +88,8 @@ pub struct Weather {
     seconds: f32,
     /// Where the last paint put it: beside the temperature, however wide that is.
     icon: Cell<Area>,
+    /// Where a click opens Open-Meteo's page. Empty while there is nothing of theirs.
+    credit: Cell<Area>,
 }
 
 impl Weather {
@@ -106,6 +111,7 @@ impl Weather {
             moving: None,
             seconds: sky::REST,
             icon: Cell::default(),
+            credit: Cell::default(),
         }
     }
 
@@ -286,6 +292,11 @@ impl Card for Weather {
                     self.arrived(result, cx);
                 }
             }
+            Event::Pointer(Pointer::Press(at)) if self.credit.get().contains(*at) => {
+                // A link, not the start of a drag.
+                cx.handled = true;
+                cx.open = Some(Open::Url(CREDIT_URL));
+            }
             Event::Command(command::CREDIT) => cx.open = Some(Open::Url(CREDIT_URL)),
             // An unconfigured card is a button: it opens the place to fix that.
             Event::Click if self.unconfigured => cx.open = Some(Open::Settings),
@@ -316,7 +327,25 @@ impl Card for Weather {
         let words = canvas.line_within(self.words(), BODY, room)?;
         canvas.draw(&words, LEFT, BODY_TOP, TEXT)?;
 
-        let range = canvas.line_within(&self.range(), BODY, room)?;
+        // Open-Meteo's terms ask for a link wherever its data is shown.
+        let mut left_over = room;
+        self.credit.set(Area::default());
+        if self.reading.is_some() {
+            const GAP: f32 = 6.0;
+            let credit = canvas.line("Open-Meteo", CREDIT)?;
+            let area = Area::new(
+                LEFT + room - credit.width,
+                FOOT_TOP + drop_beside(BODY, CREDIT),
+                credit.width,
+                credit.height,
+            );
+            let color = if theme.high_contrast { theme.caption } else { HINT };
+            canvas.draw(&credit, area.left, area.top, color)?;
+            // Easier to hit than letters that small.
+            self.credit.set(area.inset(-4.0));
+            left_over -= credit.width + GAP;
+        }
+        let range = canvas.line_within(&self.range(), BODY, left_over)?;
         canvas.draw(&range, LEFT, FOOT_TOP, theme.caption)
     }
 
@@ -336,9 +365,16 @@ impl Card for Weather {
     fn menu(&self) -> Vec<MenuItem> {
         vec![
             MenuItem::new(command::REFRESH, "Refresh weather"),
-            // Open-Meteo's licence asks for this. The settings window has it, too.
             MenuItem::new(command::CREDIT, CREDIT_TEXT),
         ]
+    }
+
+    fn cursor(&self, at: At) -> Cursor {
+        if self.credit.get().contains(at) {
+            Cursor::Hand
+        } else {
+            Cursor::Arrow
+        }
     }
 }
 
