@@ -297,9 +297,16 @@ mod tests {
         thread::spawn(move || {
             for stream in listener.incoming() {
                 let mut stream = stream.unwrap();
-                let mut request = [0u8; 2048];
-                let length = stream.read(&mut request).unwrap();
-                let request = String::from_utf8_lossy(&request[..length]).into_owned();
+                // All of it. Hanging up with something unread resets the connection,
+                // and the answer may be lost with it.
+                let (mut request, mut chunk) = (Vec::new(), [0u8; 2048]);
+                while !request.ends_with(b"\r\n\r\n") {
+                    match stream.read(&mut chunk) {
+                        Ok(length @ 1..) => request.extend_from_slice(&chunk[..length]),
+                        _ => break,
+                    }
+                }
+                let request = String::from_utf8_lossy(&request).into_owned();
                 let ok =
                     |body: &str| format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n{body}", body.len());
                 let moved = |to: &str| {
@@ -308,7 +315,11 @@ mod tests {
                     )
                 };
                 let files = "/jithin-jz/nilam/releases/download/v3.1.0/";
-                let answer = match request.split(' ').nth(1).unwrap() {
+                // Somebody who connects and says nothing gets no answer.
+                let Some(path) = request.split(' ').nth(1) else {
+                    continue;
+                };
+                let answer = match path {
                     "/jithin-jz/nilam/releases/latest" => {
                         moved(&tag.map(|tag| format!("/tag/{tag}")).unwrap_or_default())
                     }
@@ -443,10 +454,11 @@ mod tests {
             outcome.said,
             "Already up to date (3.1.0). Use `nilam install` to reinstall anyway.\n"
         );
-        assert_eq!(bench.run(site, "install", None).started.len(), 1);
+        let outcome = bench.run(site, "install", None);
+        assert_eq!(outcome.started.len(), 1, "{}", outcome.said);
         let nothing = Bench::new("nothing", None);
         let outcome = nothing.run(site, "update", None);
-        assert_eq!(outcome.started.len(), 1);
+        assert_eq!(outcome.started.len(), 1, "{}", outcome.said);
         assert!(outcome.said.starts_with("Installing Nilam 3.1.0 ...\n"));
     }
 
