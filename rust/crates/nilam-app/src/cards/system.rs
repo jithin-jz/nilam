@@ -4,19 +4,26 @@ use nilam_core::layout::CardId;
 use nilam_core::stats;
 use windows::core::Result;
 
-use super::{CAPTION, Card, Context, Event, LAVENDER, LEFT, Rows, SKY, TOP, bar, panel, size, text};
-use crate::platform::canvas::{Canvas, Color, Font, Weight};
+use super::{
+    ASCENT, BAR_HEIGHT, BODY, BODY_TOP, Card, Context, Event, FOOT_TOP, LEFT, bar, label, panel, room,
+};
+use crate::platform::canvas::Canvas;
 use crate::platform::machine::Reading;
-use crate::theme::{DIM_WHITE, NEAR_WHITE, Theme};
-
-const LABEL: Font = text(11.0, Weight::Regular);
-const VALUE: Font = text(15.0, Weight::Regular);
+use crate::theme::{TEXT, Theme};
 
 #[derive(Default, PartialEq)]
 pub struct System {
     cpu: Option<i32>,
     ram: Option<i32>,
-    disk: String,
+    /// Free, in GB.
+    disk: Option<i32>,
+}
+
+impl System {
+    fn disk_text(&self) -> String {
+        self.disk
+            .map_or_else(|| "--".to_owned(), |free| format!("{free} GB free"))
+    }
 }
 
 impl Card for System {
@@ -34,49 +41,43 @@ impl Card for System {
             // A reading that failed leaves the last one standing.
             cpu: cpu_percent.or(self.cpu),
             ram: ram_percent.or(self.ram),
-            disk: disk_free.map(stats::disk_text).unwrap_or_default(),
+            disk: disk_free.map(stats::gigabytes),
         };
         cx.repaint = *self != fresh;
         *self = fresh;
     }
 
     fn paint(&self, canvas: &Canvas, theme: &Theme) -> Result<()> {
-        const BAR_HEIGHT: f32 = 4.0;
-        const GAP: f32 = 12.0;
+        /// The last two rows are where the other cards have their last two lines.
+        const ROW: f32 = FOOT_TOP - BODY_TOP;
+        /// From the top of a row to its bar, which is at half the height of the digits.
+        const BAR: f32 = BODY.size * (ASCENT - 0.35) - BAR_HEIGHT / 2.0;
+        const GAP: f32 = 8.0;
         panel(canvas, CardId::System, theme)?;
-        let right = size(CardId::System).0 - LEFT;
-        let mut rows = Rows {
-            canvas,
-            left: LEFT,
-            y: TOP,
+        label(canvas, CardId::System, "System", theme)?;
+        let right = LEFT + room(CardId::System);
+        let row = |top: f32, name: &str, value: &str| {
+            let value = canvas.line(value, BODY)?;
+            canvas.draw(&canvas.line(name, BODY)?, LEFT, top, theme.caption)?;
+            canvas.draw(&value, right - value.width, top, TEXT)
         };
-        rows.add(&canvas.line("SYSTEM", CAPTION)?, theme.caption, 0.0, 0.0)?;
-        let mut meter = |label: &str, percent: Option<i32>, color: Color| {
-            rows.y += GAP;
-            let value = canvas.line(&percent_text(percent), VALUE)?;
-            canvas.draw(&canvas.line(label, LABEL)?, LEFT, rows.y, DIM_WHITE)?;
-            canvas.draw(&value, right - value.width, rows.y, NEAR_WHITE)?;
-            rows.y += value.height + 5.0;
-            bar(
-                canvas,
-                CardId::System,
-                rows.y,
-                BAR_HEIGHT,
-                2.0,
-                percent.unwrap_or(0),
-                color,
-            )?;
-            rows.y += BAR_HEIGHT;
-            Ok::<_, windows::core::Error>(())
-        };
-        meter("CPU", self.cpu, SKY)?;
-        meter("RAM", self.ram, LAVENDER)?;
-        rows.add(&canvas.line(&self.disk, CAPTION)?, theme.caption, 0.0, GAP)
+        // Between the longest name and the longest number, so that both bars start
+        // at the same place and stay there.
+        let start = LEFT + canvas.line("Memory", BODY)?.width + GAP;
+        let whole = right - canvas.line("100%", BODY)?.width - GAP - start;
+        for (top, name, percent) in [
+            (FOOT_TOP - 2.0 * ROW, "CPU", self.cpu),
+            (FOOT_TOP - ROW, "Memory", self.ram),
+        ] {
+            row(top, name, &percent_text(percent))?;
+            bar(canvas, (start, top + BAR), whole, percent.unwrap_or(0))?;
+        }
+        row(FOOT_TOP, "Disk", &self.disk_text())
     }
 
     fn description(&self) -> String {
         let (cpu, ram) = (percent_text(self.cpu), percent_text(self.ram));
-        format!("System: CPU {cpu}, RAM {ram}, {}", self.disk)
+        format!("System: CPU {cpu}, memory {ram}, disk {}", self.disk_text())
     }
 }
 

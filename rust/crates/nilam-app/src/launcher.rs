@@ -506,8 +506,8 @@ struct Places {
 impl Places {
     #[expect(clippy::cast_possible_truncation, reason = "a display scale, 1 to 5")]
     fn new(scale: f64) -> Self {
-        /// The original's text box, and the line in it.
-        const INPUT_LEFT: f32 = 14.0 + 18.0 + 14.0 + 2.0;
+        /// Where the text of a row starts, too.
+        const INPUT_LEFT: f32 = 1.0 + ROW_INDENT + ICON_SIDE + ICON_GAP;
         const LINE: f32 = 27.3;
         let scale = scale as f32;
         let px = |dip: f32| (dip * scale).round_ties_even().max(1.0);
@@ -518,7 +518,7 @@ impl Places {
         let left = edge + px(INPUT_LEFT);
         let input = Area::new(left, edge + above, width - edge - px(14.0) - left, line);
         #[expect(clippy::cast_sign_loss, reason = "never below one")]
-        let icon_side = px(28.0) as u32;
+        let icon_side = px(ICON_SIDE) as u32;
         Self {
             scale,
             icon_side,
@@ -609,9 +609,9 @@ impl Colors {
         }
         Self {
             background: Color::argb(0xfc16_1619),
-            border: Color::argb(0x2aff_ffff),
-            dim: theme::SEARCH_GLYPH,
-            faint: theme::SEARCH_HINT,
+            border: theme::HAIRLINE,
+            dim: theme::CAPTION,
+            faint: theme::HINT,
             hovered: Color::argb(0x12ff_ffff),
             selected: Color::argb(0x24ff_ffff),
             outline: None,
@@ -621,7 +621,12 @@ impl Colors {
 }
 
 const CORNER: f32 = 16.0;
-const ROW_CORNER: f32 = 10.0;
+/// That of the box, less the space between the two.
+const ROW_CORNER: f32 = 8.0;
+/// From the left of a row to its icon, and from there to its text.
+const ROW_INDENT: f32 = 13.0;
+const ICON_SIDE: f32 = 28.0;
+const ICON_GAP: f32 = 14.0;
 const HINT: &str = "Search apps";
 const SEARCH_GLYPH: &str = "\u{e721}";
 const APP_GLYPH: &str = "\u{e71d}";
@@ -733,7 +738,9 @@ impl OpenBox {
 
         let glass = canvas.line(SEARCH_GLYPH, glyph(18.0))?;
         let middle = places.input.top + places.input.height / 2.0;
-        let left = places.edge * one + 14.0;
+        // Above the middle of the icons below.
+        let column = places.input.left - ICON_GAP - ICON_SIDE / 2.0;
+        let left = column - glass.width / 2.0;
         canvas.draw(&glass, left, middle - glass.height / 2.0 + 1.0, colors.dim)?;
         if self.editor.is_empty() {
             let hint = canvas.line(HINT, text(20.0))?;
@@ -787,14 +794,12 @@ impl OpenBox {
         title: &str,
         label: &str,
     ) -> Result<()> {
-        const INDENT: f32 = 13.0;
-        const GAP: f32 = 14.0;
         const LABEL_GAP: f32 = 12.0;
         const LABEL_INDENT: f32 = 15.0;
         #[expect(clippy::cast_precision_loss, reason = "a few dozen pixels")]
         let side = self.places.icon_side as f32 / self.places.scale;
         let middle = area.top + area.height / 2.0;
-        let left = self.places.on_pixel(area.left + INDENT);
+        let left = self.places.on_pixel(area.left + ROW_INDENT);
         match icon {
             Ok(Some(picture)) => {
                 let square = Area::new(left, self.places.on_pixel(middle - side / 2.0), side, side);
@@ -810,7 +815,7 @@ impl OpenBox {
         let label = canvas.line(label, text(12.0))?;
         let end = area.left + area.width - LABEL_INDENT - label.width;
         canvas.draw(&label, end, middle - label.height / 2.0, self.colors.faint)?;
-        let start = left + side + GAP;
+        let start = left + side + ICON_GAP;
         let title = canvas.line_within(title, text(15.0), end - LABEL_GAP - start)?;
         canvas.draw(&title, start, middle - title.height / 2.0, WHITE)
     }

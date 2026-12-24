@@ -221,10 +221,6 @@ impl Scene<'_> {
                 Ok(())
             }
             Look::Glyph(glyph) => self.glyph(canvas, *glyph, 18.0, area, palette.text),
-            Look::Badge(glyph) => {
-                canvas.fill_rounded(area, 6.0, Color::argb(palette.accent_soft))?;
-                self.glyph(canvas, *glyph, 16.0, area, palette.accent)
-            }
             Look::Switch { word } => self.switch(canvas, area, control, *word, is_hovered),
             Look::ChoiceBox => self.framed(canvas, area, 6.0, palette.control, palette.control_stroke),
             Look::Choice(text) => {

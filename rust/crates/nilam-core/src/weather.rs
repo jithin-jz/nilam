@@ -15,8 +15,11 @@ pub struct WeatherReading {
     pub high: i32,
     pub low: i32,
     pub description: &'static str,
-    /// In Segoe Fluent Icons or Segoe MDL2 Assets.
+    /// In Segoe Fluent Icons or Segoe MDL2 Assets, as in the C# app. Only the
+    /// comparison with that one still looks at it.
     pub glyph: char,
+    /// The WMO weather code.
+    pub code: i32,
     pub is_day: bool,
 }
 
@@ -46,13 +49,15 @@ pub fn parse(text: &str) -> Result<WeatherReading, Unexpected> {
     let code = current.number("weather_code").ok_or(Unexpected)?;
 
     let is_day = current.number("is_day") != Some(0.0);
-    let (description, glyph) = conditions(round_to_i32(code), is_day);
+    let code = round_to_i32(code);
+    let (description, glyph) = conditions(code, is_day);
     Ok(WeatherReading {
         temp: round_to_i32(temp),
         high: round_to_i32(first(daily, "temperature_2m_max").unwrap_or(temp)),
         low: round_to_i32(first(daily, "temperature_2m_min").unwrap_or(temp)),
         description,
         glyph,
+        code,
         is_day,
     })
 }

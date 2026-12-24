@@ -61,9 +61,8 @@ pub enum Look {
     /// Cut off where its area ends.
     Line(String, Style),
     Link(&'static str, Style),
-    /// The icon of a setting, or that of a widget on a background of its own.
+    /// The icon of a setting.
     Glyph(char),
-    Badge(char),
     /// With or without a word for its state.
     Switch {
         word: bool,
@@ -219,7 +218,7 @@ impl Maker<'_> {
         self.text("Settings", Style::Heading, MARGIN, 37.333);
         self.y += 4.0;
         self.text(
-            "Choose what your desktop widgets show and how they look.",
+            "Choose what your desktop widgets show and how they look",
             Style::Intro,
             MARGIN + self.grid.hair(),
             20.0,
@@ -331,7 +330,7 @@ impl Maker<'_> {
             parts: Vec::new(),
         };
         card.add(area, Look::Card, None);
-        self.glyph(&mut card, glyph, 24.667 + more / 2.0);
+        self.glyph(&mut card, glyph, MARGIN, 24.667 + more / 2.0);
         let top = area.top + TITLE_TOP;
         let text = |top, height| self.grid.area(left, top, width, height);
         card.add(
@@ -348,8 +347,9 @@ impl Maker<'_> {
         card
     }
 
-    fn glyph(&self, card: &mut Card, glyph: char, top: f32) {
-        let area = self.grid.area(MARGIN + 19.333, card.area.top + top, 20.0, 18.0);
+    /// The icon of a card that starts at `left`.
+    fn glyph(&self, card: &mut Card, glyph: char, left: f32, top: f32) {
+        let area = self.grid.area(left + 19.333, card.area.top + top, 20.0, 18.0);
         card.add(area, Look::Glyph(glyph), None);
     }
 
@@ -382,7 +382,7 @@ impl Maker<'_> {
                 CardId::DayBanner,
                 '\u{e787}',
                 "Day banner",
-                "The weekday, large, up top",
+                "The weekday in large letters",
             ),
         ];
         let pitch = (self.right - MARGIN - GAP) / 2.0 + GAP;
@@ -406,15 +406,16 @@ impl Maker<'_> {
             let at = |x: f32, y: f32, width: f32, height: f32| {
                 self.grid.area(area.left + x, area.top + y, width, height)
             };
-            card.add(at(13.333, 16.0, 36.0, 36.0), Look::Badge(glyph), None);
-            let track = area.width - 52.667;
-            let width = track - 16.0 - 61.333;
+            // In one column with the icons and texts of the settings below.
+            self.glyph(&mut card, glyph, left, 24.667);
+            let track = area.width - INNER_RIGHT - 40.0;
+            let width = track - 16.0 - TEXT_LEFT;
             for (text, style, top, height) in [
-                (title, Style::Title, 15.333, 20.0),
-                (description, Style::Small, 36.667, 16.0),
+                (title, Style::Title, TITLE_TOP, 20.0),
+                (description, Style::Small, TITLE_TOP + 21.333, 16.0),
             ] {
                 card.add(
-                    at(61.333, top, width, height),
+                    at(TEXT_LEFT, top, width, height),
                     Look::Line(text.to_owned(), style),
                     None,
                 );
@@ -489,7 +490,7 @@ impl Maker<'_> {
         let mut card = self.card('\u{e774}', "Location", &form.place, end);
         // The icon stays beside the title, however much there is below.
         card.parts.retain(|part| !matches!(part.look, Look::Glyph(_)));
-        self.glyph(&mut card, '\u{e774}', 24.667);
+        self.glyph(&mut card, '\u{e774}', MARGIN, 24.667);
         let left = self.grid.snap(MARGIN + TEXT_LEFT);
         let input = self.grid.area(left, card.bottom() - 4.0, end - left, 32.0);
         card.add(input, Look::Input("Search for a city"), Control::City);
@@ -522,7 +523,7 @@ impl Maker<'_> {
         // It has no description, and the icon is level with the title.
         card.parts.pop();
         card.parts.retain(|part| !matches!(part.look, Look::Glyph(_)));
-        self.glyph(&mut card, '\u{e8b7}', 16.0);
+        self.glyph(&mut card, '\u{e8b7}', MARGIN, 16.0);
         let left = self.grid.snap(MARGIN + TEXT_LEFT);
         let top = card.area.top + 44.667;
         let browse = self.grid.area(end - 96.0, top, 96.0, 32.0);

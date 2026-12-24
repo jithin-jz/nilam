@@ -24,7 +24,7 @@
 | `Tray.cs` and menus | `nilam-app/platform/tray.rs`, `window.rs` | `check-cards.ps1` |
 | `SimpleCards.cs`: Clock, System, Battery | `nilam-app/cards/` | by eye and pixel comparison |
 | `DayBanner.cs` | `nilam-app/cards/day_banner.rs`, `platform/shadow.rs` | tests, pixel comparison |
-| `WeatherCard.cs` | `nilam-app/cards/weather.rs`, `platform/http.rs` | tests against a local server |
+| `WeatherCard.cs` | `nilam-app/cards/weather.rs`, `cards/sky/` for its icons, `nilam-net` | tests, some against a local server |
 | `MediaCard.cs`, `MediaMonitor.cs`, `PhotoShuffle.cs` | `nilam-app/cards/media.rs`, `photos.rs`, `platform/media.rs` | tests, by hand with a test player |
 | `SimpleCards.cs`: Notes | `nilam-app/cards/notes.rs`, `platform/edit.rs` | tests, `check-cards.ps1` |
 | `SettingsHost.cs`, `SettingsWindow.cs`: the window | `nilam-app/settings/mod.rs`, `page.rs`, `paint.rs` | tests, `check-settings.ps1`, pixel comparison |

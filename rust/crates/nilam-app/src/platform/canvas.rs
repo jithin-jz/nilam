@@ -5,19 +5,22 @@
 #![expect(unsafe_code, reason = "Direct2D, DirectWrite and GDI are COM and FFI")]
 
 use std::cell::{OnceCell, RefCell};
+use std::mem::ManuallyDrop;
 use std::path::{Path, PathBuf};
 
 use windows::Win32::Foundation::{COLORREF, D2DERR_RECREATE_TARGET, HWND, POINT, RECT, SIZE};
 use windows::Win32::Graphics::Direct2D::Common::{
-    D2D_RECT_F, D2D_SIZE_U, D2D1_ALPHA_MODE_IGNORE, D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_COLOR_F,
-    D2D1_FIGURE_BEGIN_HOLLOW, D2D1_FIGURE_END_OPEN, D2D1_GRADIENT_STOP, D2D1_PIXEL_FORMAT,
+    D2D_RECT_F, D2D_SIZE_U, D2D1_ALPHA_MODE_IGNORE, D2D1_ALPHA_MODE_PREMULTIPLIED, D2D1_BEZIER_SEGMENT,
+    D2D1_COLOR_F, D2D1_FIGURE_BEGIN_FILLED, D2D1_FIGURE_BEGIN_HOLLOW, D2D1_FIGURE_END_CLOSED,
+    D2D1_FIGURE_END_OPEN, D2D1_GRADIENT_STOP, D2D1_PIXEL_FORMAT,
 };
 use windows::Win32::Graphics::Direct2D::{
     D2D1_ANTIALIAS_MODE_PER_PRIMITIVE, D2D1_BITMAP_PROPERTIES, D2D1_CAP_STYLE_ROUND,
     D2D1_DRAW_TEXT_OPTIONS_NONE, D2D1_EXTEND_MODE_CLAMP, D2D1_FACTORY_TYPE_SINGLE_THREADED, D2D1_GAMMA_2_2,
-    D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES, D2D1_RENDER_TARGET_PROPERTIES, D2D1_RENDER_TARGET_TYPE_SOFTWARE,
-    D2D1_ROUNDED_RECT, D2D1_STROKE_STYLE_PROPERTIES, D2D1_TEXT_ANTIALIAS_MODE_DEFAULT,
-    D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE, D2D1CreateFactory, ID2D1Brush, ID2D1DCRenderTarget, ID2D1Factory,
+    D2D1_LAYER_OPTIONS_NONE, D2D1_LAYER_PARAMETERS, D2D1_LINEAR_GRADIENT_BRUSH_PROPERTIES,
+    D2D1_RENDER_TARGET_PROPERTIES, D2D1_RENDER_TARGET_TYPE_SOFTWARE, D2D1_ROUNDED_RECT,
+    D2D1_STROKE_STYLE_PROPERTIES, D2D1_TEXT_ANTIALIAS_MODE_DEFAULT, D2D1_TEXT_ANTIALIAS_MODE_GRAYSCALE,
+    D2D1CreateFactory, ID2D1Brush, ID2D1DCRenderTarget, ID2D1Factory, ID2D1Geometry, ID2D1PathGeometry,
     ID2D1SolidColorBrush,
 };
 use windows::Win32::Graphics::DirectWrite::{
@@ -38,6 +41,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::{BOOL, Error, HSTRING, Interface as _, PCWSTR, Result, w};
 use windows_numerics::{Matrix3x2, Vector2};
+
+use super::shape::{Shape, Step};
 
 use super::display::size_of_u32;
 use super::imaging::Picture;
@@ -71,6 +76,15 @@ impl Color {
             a: part(argb, 24),
         })
     }
+
+    /// The same with only so much of it there, from 0 to 1.
+    pub fn faded(self, there: f32) -> Self {
+        let Self(color) = self;
+        Self(D2D1_COLOR_F {
+            a: color.a * there,
+            ..color
+        })
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -94,7 +108,6 @@ pub enum Family {
 #[repr(i32)]
 pub enum Weight {
     Thin = 100,
-    Light = 300,
     Regular = 400,
     SemiBold = 600,
 }
@@ -340,6 +353,106 @@ impl Canvas<'_> {
             self.target.DrawGeometry(&path, &brush, width, &style);
         }
         Ok(())
+    }
+
+    /// Fills a shape. Where it overlaps itself there is a hole.
+    pub fn fill(&self, shape: &Shape, color: Color) -> Result<()> {
+        let (brush, geometry) = (self.brush(color)?, self.geometry(shape)?);
+        // SAFETY: the geometry and the brush outlive the call.
+        unsafe { self.target.FillGeometry(&geometry, &brush, None) };
+        Ok(())
+    }
+
+    /// The middle of the stroke runs along the shape's edge.
+    pub fn outline(&self, shape: &Shape, width: f32, color: Color) -> Result<()> {
+        let (brush, geometry) = (self.brush(color)?, self.geometry(shape)?);
+        // SAFETY: as above; no stroke style is a solid line.
+        unsafe { self.target.DrawGeometry(&geometry, &brush, width, None) };
+        Ok(())
+    }
+
+    fn geometry(&self, shape: &Shape) -> Result<ID2D1PathGeometry> {
+        // SAFETY: every figure is ended before the next begins and before the sink
+        // is closed; the points outlive the calls they are passed to.
+        unsafe {
+            let geometry = self.target.GetFactory()?.CreatePathGeometry()?;
+            let sink = geometry.Open()?;
+            let mut open = false;
+            for step in &shape.0 {
+                match *step {
+                    Step::Move(to) => {
+                        if std::mem::replace(&mut open, true) {
+                            sink.EndFigure(D2D1_FIGURE_END_OPEN);
+                        }
+                        sink.BeginFigure(to, D2D1_FIGURE_BEGIN_FILLED);
+                    }
+                    Step::Line(to) if open => sink.AddLine(to),
+                    Step::Curve([point1, point2, point3]) if open => sink.AddBezier(&D2D1_BEZIER_SEGMENT {
+                        point1,
+                        point2,
+                        point3,
+                    }),
+                    Step::Close if std::mem::take(&mut open) => sink.EndFigure(D2D1_FIGURE_END_CLOSED),
+                    // Not without a figure, which `Shape::parse` sees to.
+                    Step::Line(_) | Step::Curve(_) | Step::Close => {}
+                }
+            }
+            if open {
+                sink.EndFigure(D2D1_FIGURE_END_OPEN);
+            }
+            sink.Close()?;
+            Ok(geometry)
+        }
+    }
+
+    /// Runs `draw` with everything it draws moved, turned or scaled.
+    pub fn moved(&self, by: &Matrix3x2, draw: impl FnOnce(&Self) -> Result<()>) -> Result<()> {
+        let mut before = IDENTITY;
+        // SAFETY: the matrices are locals, and the old one is put back whatever
+        // `draw` returns.
+        unsafe {
+            self.target.GetTransform(&raw mut before);
+            let moved = *by * before;
+            self.target.SetTransform(&raw const moved);
+            let drawn = draw(self);
+            self.target.SetTransform(&raw const before);
+            drawn
+        }
+    }
+
+    /// Runs `draw` with everything outside the shape cut off. The shape itself is
+    /// moved by `at`.
+    pub fn within(
+        &self,
+        shape: &Shape,
+        at: &Matrix3x2,
+        draw: impl FnOnce(&Self) -> Result<()>,
+    ) -> Result<()> {
+        const ANYWHERE: D2D_RECT_F = D2D_RECT_F {
+            left: f32::MIN,
+            top: f32::MIN,
+            right: f32::MAX,
+            bottom: f32::MAX,
+        };
+        let mask: ID2D1Geometry = self.geometry(shape)?.cast()?;
+        let mut layer = D2D1_LAYER_PARAMETERS {
+            contentBounds: ANYWHERE,
+            geometricMask: ManuallyDrop::new(Some(mask)),
+            maskAntialiasMode: D2D1_ANTIALIAS_MODE_PER_PRIMITIVE,
+            maskTransform: *at,
+            opacity: 1.0,
+            opacityBrush: ManuallyDrop::new(None),
+            layerOptions: D2D1_LAYER_OPTIONS_NONE,
+        };
+        // SAFETY: the parameters outlive the calls, the layer is taken off again
+        // whatever `draw` returns, and the mask is let go of once.
+        unsafe {
+            self.target.PushLayer(&raw const layer, None);
+            let drawn = draw(self);
+            self.target.PopLayer();
+            ManuallyDrop::drop(&mut layer.geometricMask);
+            drawn
+        }
     }
 
     /// Runs `draw` with everything outside `area` cut off.

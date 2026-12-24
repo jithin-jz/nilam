@@ -70,8 +70,8 @@ build.cmd               builds that, its tests, and the comparison's C# half
 
 Each card is a borderless window of its own. It is painted whole, by Direct2D, into
 one bitmap that all cards share, and handed to Windows with its transparency
-(`UpdateLayeredWindow`). Only the media card's bars and progress wave are painted on
-their own, because they move while nothing else does. `platform\window.rs` does the
+(`UpdateLayeredWindow`). Only the media card's bars and progress wave and the weather
+card's icon are painted on their own, because they move while nothing else does. `platform\window.rs` does the
 desktop integration:
 
 - `WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW` - the card never takes focus and never
@@ -171,6 +171,11 @@ both versions side by side over the same minute:
 
 Timers are deliberately coarse: the clock once a minute, the wave once a second,
 the player every 2 seconds, statistics every 3, the weather every 15 minutes.
+
+The weather's icon moves at 10 to 15 pictures a second, which the figures above are
+without. So it only does while there may be somebody to see it: `Weather::look`
+stops it when other windows cover the card, after a minute without mouse or keyboard,
+while battery saver is on, and when Windows' animation effects are off.
 
 ## Three techniques worth knowing
 

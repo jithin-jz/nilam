@@ -36,9 +36,14 @@ pub fn ram_percent(total: u64, available: u64) -> Option<i32> {
 
 #[must_use]
 #[expect(clippy::cast_precision_loss, reason = "shown in whole gigabytes")]
+pub fn gigabytes(bytes: u64) -> i32 {
+    round_to_i32(bytes as f64 / 1024.0 / 1024.0 / 1024.0)
+}
+
+/// As the C# app has it, for the comparison with that.
+#[must_use]
 pub fn disk_text(free_bytes: u64) -> String {
-    let gigabytes = free_bytes as f64 / 1024.0 / 1024.0 / 1024.0;
-    format!("{} GB FREE", round_to_i32(gigabytes))
+    format!("{} GB FREE", gigabytes(free_bytes))
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

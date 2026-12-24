@@ -8,6 +8,7 @@ mod notes;
 mod photos;
 #[cfg(test)]
 mod samples;
+mod sky;
 mod system;
 mod weather;
 
@@ -18,12 +19,12 @@ use nilam_core::settings::Settings;
 use nilam_core::store::StateDir;
 use windows::core::Result;
 
-use crate::platform::canvas::{Area, Canvas, Color, Family, Font, Line, Weight};
+use crate::platform::canvas::{Area, Canvas, Family, Font, Weight};
 use crate::platform::edit::EditBox;
 use crate::platform::machine::Reading;
 use crate::platform::shadow::Shadow;
 use crate::platform::window::{Cursor, MenuItem, Pointer, Window};
-use crate::theme::Theme;
+use crate::theme::{TEXT, Theme};
 
 /// A place on a card, in device-independent pixels from its top left corner.
 pub type At = (f32, f32);
@@ -136,20 +137,28 @@ pub fn create(
     })
 }
 
-const CAPTION: Font = text(11.0, Weight::SemiBold);
-const BORDER: f32 = 1.0;
-const CORNER: f32 = 20.0;
-const PADDING: f32 = 18.0;
-const PADDING_TOP: f32 = 16.0;
-/// Where the content of a card starts.
-const LEFT: f32 = BORDER + PADDING;
-const TOP: f32 = BORDER + PADDING_TOP;
+/// What a card is about, in its top left corner.
+const LABEL: Font = text(12.0, Weight::SemiBold);
+const BODY: Font = text(12.0, Weight::Regular);
+/// The one thing a small card is looked at for.
+const FIGURE: Font = text(40.0, Weight::Thin);
 
-const TRACK: Color = Color::argb(0x1fff_ffff);
-const AQUA: Color = Color::argb(0xff8f_e8d8);
-const SKY: Color = Color::argb(0xff87_cefa);
-const LAVENDER: Color = Color::argb(0xffc4_b5fd);
-const PINK: Color = Color::argb(0xfff9_b8d8);
+const BORDER: f32 = 1.0;
+/// The same as the search box has.
+const CORNER: f32 = 16.0;
+
+// Every card keeps to these, so that what stands side by side on the desktop is
+// on one line: a label, a figure, a line about it, and one more at the bottom.
+const LEFT: f32 = 18.0;
+const TOP: f32 = 16.0;
+const FIGURE_TOP: f32 = 38.0;
+const BODY_TOP: f32 = 94.0;
+const FOOT_TOP: f32 = 128.0;
+/// What the letters of the bottom line stand on.
+const FOOT_BASE: f32 = FOOT_TOP + BODY.size * ASCENT;
+
+/// From the top of a line in Segoe UI to what its letters stand on, for a size of 1.
+const ASCENT: f32 = 1.079;
 
 const fn text(size: f32, weight: Weight) -> Font {
     Font {
@@ -183,43 +192,38 @@ fn panel(canvas: &Canvas, card: CardId, theme: &Theme) -> Result<()> {
     canvas.stroke_rounded(whole.inset(half), CORNER, BORDER, theme.border)
 }
 
-/// Draws rows of text from the top down.
-struct Rows<'a, 'b> {
-    canvas: &'a Canvas<'b>,
-    left: f32,
-    y: f32,
+/// The width a card has for its content.
+fn room(card: CardId) -> f32 {
+    size(card).0 - 2.0 * LEFT
 }
 
-impl Rows<'_, '_> {
-    /// One more row, `indent` to the right and `above` below the last one.
-    fn add(&mut self, line: &Line, color: Color, indent: f32, above: f32) -> Result<()> {
-        self.y += above;
-        self.canvas.draw(line, self.left + indent, self.y, color)?;
-        self.y += line.height;
-        Ok(())
-    }
+/// The card's first line.
+fn label(canvas: &Canvas, card: CardId, text: &str, theme: &Theme) -> Result<()> {
+    canvas.draw(
+        &canvas.line_within(text, LABEL, room(card))?,
+        LEFT,
+        TOP,
+        theme.caption,
+    )
 }
 
-/// A bar over the whole width of a small card, `percent` of it lit.
-fn bar(
-    canvas: &Canvas,
-    card: CardId,
-    y: f32,
-    height: f32,
-    radius: f32,
-    percent: i32,
-    color: Color,
-) -> Result<()> {
-    /// The full length of the lit part is a little more than there is room for.
-    const FULL: f32 = 124.0;
-    let room = Area::new(LEFT, y, size(card).0 - 2.0 * LEFT, height);
-    canvas.fill_rounded(room, radius, TRACK)?;
-    #[expect(clippy::cast_precision_loss, reason = "0 to 100")]
-    let lit = FULL * percent.clamp(0, 100) as f32 / 100.0;
-    if lit <= 0.0 {
+/// How much lower a line has to start than one in the larger `other`, for the
+/// letters of both to stand on the same line.
+fn drop_beside(other: Font, font: Font) -> f32 {
+    (other.size - font.size) * ASCENT
+}
+
+const BAR_HEIGHT: f32 = 2.0;
+
+/// A line that starts at `left` and is `whole` long at 100 percent. The number is
+/// always near it, so nothing has to show how long it could be.
+fn bar(canvas: &Canvas, (left, top): At, whole: f32, percent: i32) -> Result<()> {
+    if percent <= 0 {
         return Ok(());
     }
-    canvas.clipped(room, |canvas| {
-        canvas.fill_rounded(Area { width: lit, ..room }, radius, color)
-    })
+    #[expect(clippy::cast_precision_loss, reason = "1 to 100")]
+    let width = whole * percent.min(100) as f32 / 100.0;
+    // Anything narrower would not be round.
+    let line = Area::new(left, top, width.max(BAR_HEIGHT), BAR_HEIGHT);
+    canvas.fill_rounded(line, BAR_HEIGHT / 2.0, TEXT)
 }

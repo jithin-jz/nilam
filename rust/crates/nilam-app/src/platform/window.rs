@@ -42,7 +42,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_LBUTTONDBLCLK, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_PAINT, WM_POWERBROADCAST,
     WM_QUIT, WM_RBUTTONUP, WM_SETCURSOR, WM_SETFOCUS, WM_SETICON, WM_SETTINGCHANGE, WM_SIZE, WM_SYSCOMMAND,
     WM_TIMECHANGE, WM_TIMER, WNDCLASSEXW, WS_EX_LAYERED, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
-    WS_OVERLAPPEDWINDOW, WS_POPUP,
+    WS_OVERLAPPEDWINDOW, WS_POPUP, WindowFromPoint,
 };
 use windows::core::{BOOL, Error, HSTRING, PCWSTR, Result, w};
 
@@ -779,6 +779,25 @@ impl Window {
     pub fn stop_timer(&self, id: usize) {
         // SAFETY: as above. That it was not running is fine.
         let _ = unsafe { KillTimer(Some(self.0), id) };
+    }
+
+    /// Whether some of it is in sight, going by a point in each quarter: not if other
+    /// windows are in front of it.
+    pub fn in_sight(&self) -> bool {
+        let mut r = RECT::default();
+        // SAFETY: as above; the rectangle is writable.
+        if unsafe { GetWindowRect(self.0, &raw mut r) }.is_err() {
+            return false;
+        }
+        let (x, y) = ((r.right - r.left) / 4, (r.bottom - r.top) / 4);
+        [(1, 1), (3, 1), (1, 3), (3, 3)].iter().any(|(right, down)| {
+            let point = POINT {
+                x: r.left + right * x,
+                y: r.top + down * y,
+            };
+            // SAFETY: takes a point by value.
+            unsafe { WindowFromPoint(point) == self.0 }
+        })
     }
 
     /// The top left corner, in physical pixels.

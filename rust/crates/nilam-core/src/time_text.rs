@@ -54,7 +54,8 @@ pub fn format(now: WallTime, choice: ClockChoice, culture: &Culture) -> ClockRea
     ClockReading { time, am_pm }
 }
 
-/// The clock card's last line, "22 DEC 2026".
+/// The last line of the C# app's clock card, "22 DEC 2026", for the comparison
+/// with that.
 #[must_use]
 pub fn date_line(now: WallTime, culture: &Culture) -> String {
     // One part at a time: beside a day, Windows puts the month in the genitive

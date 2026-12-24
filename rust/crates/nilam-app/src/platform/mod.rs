@@ -21,6 +21,7 @@ pub mod monitors;
 pub mod network;
 pub mod registry;
 pub mod shadow;
+pub mod shape;
 pub mod shell;
 pub mod signal;
 pub mod start_menu;

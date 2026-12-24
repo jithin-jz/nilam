@@ -14,25 +14,21 @@ pub struct Theme {
 
 pub const WHITE: Color = Color::argb(0xffff_ffff);
 
-// WPF draws translucent text more solid than asked, and Direct2D does not. So
-// the text colours here are what the original's come out as on screen, measured
-// in a WPF window. The value the original asks for is in the comment.
-/// `8C`
+/// What a card is there to say: figures, titles, values.
+pub const TEXT: Color = Color::argb(0xf5ff_ffff);
+/// What that is about: labels, dates, units. A contrast theme wants it as bright
+/// as the rest, so cards take it from [`Theme::caption`].
 pub const CAPTION: Color = Color::argb(0xb2ff_ffff);
-/// `B8`
-pub const DIM_WHITE: Color = Color::argb(0xd1ff_ffff);
-/// `E0`
-pub const BRIGHT_WHITE: Color = Color::argb(0xe9ff_ffff);
-/// `E8`
-pub const SOFT_WHITE: Color = Color::argb(0xeeff_ffff);
-/// `F2`
-pub const NEAR_WHITE: Color = Color::argb(0xf5ff_ffff);
-/// `B3` in the search box, whose text the original draws in another way.
-pub const SEARCH_GLYPH: Color = Color::argb(0xb9ff_ffff);
-/// `73` in the search box.
-pub const SEARCH_HINT: Color = Color::argb(0x7eff_ffff);
-/// The same `F2`, as it comes out of the shadow effect behind the banner.
+/// What stands in for text that is not there yet.
+pub const HINT: Color = Color::argb(0x7eff_ffff);
+/// The banner's, which has a shadow behind it.
 pub const BANNER_WHITE: Color = Color::argb(0xf3ff_ffff);
+
+/// Sky blue, for the track that plays and nothing else.
+pub const ACCENT: Color = Color::argb(0xff38_bdf8);
+
+/// Around everything that floats on the desktop.
+pub const HAIRLINE: Color = Color::argb(0x1aff_ffff);
 
 impl Theme {
     pub fn new(opacity_percent: i32, high_contrast: bool) -> Self {
@@ -51,7 +47,7 @@ impl Theme {
             .unsigned_abs();
         Self {
             background: Color::argb(alpha << 24 | 0x12_1215),
-            border: Color::argb(0x2aff_ffff),
+            border: HAIRLINE,
             caption: CAPTION,
             high_contrast,
         }

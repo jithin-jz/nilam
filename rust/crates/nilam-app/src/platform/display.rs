@@ -15,8 +15,8 @@ use windows::Win32::System::SystemInformation::{GetLocalTime, GetSystemTimeAsFil
 use windows::Win32::UI::Accessibility::{HCF_HIGHCONTRASTON, HIGHCONTRASTW};
 use windows::Win32::UI::HiDpi::GetDpiForSystem;
 use windows::Win32::UI::WindowsAndMessaging::{
-    GetCursorPos, MONITORINFOF_PRIMARY, SPI_GETHIGHCONTRAST, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS,
-    SystemParametersInfoW,
+    GetCursorPos, MONITORINFOF_PRIMARY, SPI_GETCLIENTAREAANIMATION, SPI_GETHIGHCONTRAST,
+    SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
 };
 use windows::core::BOOL;
 
@@ -106,6 +106,21 @@ pub fn work_area_under_mouse() -> Rect {
         |area: &&Rect| (area.left..=area.right()).contains(&x) && (area.top..=area.bottom()).contains(&y);
     let here = areas.iter().find(is_here).or(areas.first());
     here.copied().unwrap_or_default()
+}
+
+/// Whether the user wants things to move: "Animation effects" in Windows' settings.
+pub fn animations() -> bool {
+    let mut on = BOOL::default();
+    // SAFETY: this setting is written as one BOOL.
+    let read = unsafe {
+        SystemParametersInfoW(
+            SPI_GETCLIENTAREAANIMATION,
+            0,
+            Some((&raw mut on).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    };
+    read.is_err() || on.as_bool()
 }
 
 pub fn high_contrast() -> bool {

@@ -28,7 +28,7 @@ What the port does on purpose, where that is not obvious from the original.
   multiples of 8.
 - **The clock wakes once a minute**, not once a second. It showed nothing that
   changes in between.
-- **The card's window title is its content** ("01.30 PM, Tuesday, 22 DEC 2026"),
+- **The card's window title is its content** ("01.30 PM, Tuesday, 22 December 2026"),
   so that a screen reader has something to say. The original's is "Nilam".
 - **Notes use Windows' rich edit engine**, set to plain text. Right-to-left text
   and input methods come with it. The scroll bar is a slim one
@@ -60,12 +60,34 @@ What the port does on purpose, where that is not obvious from the original.
 - **The log says why** when the clear taskbar is on but cannot work.
 - **`MOVED.txt`**, left behind when an old folder is imported, has no date.
 
+## The looks of the cards
+
+Up to 3.0.1 the cards looked like the original's. Since then they have a design of
+their own, so comparing them with it by eye says nothing any more:
+
+- **One grid**, in `cards/mod.rs`. Cards stand side by side, so their labels, figures
+  and bottom lines are at the same heights. The original places each card's lines
+  by their own heights, and starts them 18, 19 or 21 from the edge.
+- **Two whites for text**, one for what a card says and one for what that is about. The
+  original has six that can hardly be told apart.
+- **One accent**, sky blue, for the track that plays: its wave turns from white to that
+  on the way to the end, as in the original. The bars for processor, memory and battery
+  are plain white lines, because each has its label and its number.
+- **Weather icons that move**, in `cards/sky`. Meteocons come as SVG and Lottie files,
+  and a player for either would be larger than the rest of the app. The thirteen icons
+  the forecast needs only shift, turn and fade, so the app has their shapes and does
+  that itself. The sun turns and lightning strikes less often than in the original.
+- **No capitals.** `date_line`, `disk_text` and the capitals of `age_text` in `nilam-core`
+  are only there for the comparison; the cards have texts of their own.
+
 ## The settings window
 
 It runs in a process of its own, as in the original, and is gone from memory once
 it closes. Its layout, rounding included, follows WPF's to the pixel. What still
 looks different:
 
+- The icons of the widgets are like those of the other settings and in one column with
+  them. The original has them in the accent colour, each on a tile.
 - Descriptions of the cards end in an ellipsis where a narrow window cuts them off.
   The original cuts through the letters.
 - Text in the two text boxes is set by Windows' rich edit engine and can be a pixel
@@ -112,13 +134,12 @@ it out each time.
 
 ## Text colours
 
-WPF draws translucent text more solid than its colour says; Direct2D does not.
-The colours in `theme.rs` are therefore what the original's look like on screen,
-measured in a WPF window, and not the numbers in `src/Markup.cs`.
+WPF draws translucent text more solid than its colour says; Direct2D does not. The
+numbers in `theme.rs` are for Direct2D, and lighter than those in `src/Markup.cs` that
+look the same.
 
-The search box has colours of its own there. The original fits that text to whole
-pixels ("Display" mode), which comes out less bright. The port draws it like all
-other text, so words are up to 3% narrower or wider than in the original.
+The original fits the text of the search box to whole pixels ("Display" mode). The port
+draws it like all other text, so words are up to 3% narrower or wider there.
 
 ## Left out of the comparison
 

@@ -16,7 +16,8 @@ pub struct Palette {
     pub accent: u32,
     pub accent_hover: u32,
     pub on_accent: u32,
-    /// Behind the glyph of a widget's tile.
+    /// Behind the glyph of a widget's tile in the C# app. Only the comparison with
+    /// that asks for it.
     pub accent_soft: u32,
     pub control: u32,
     pub control_hover: u32,

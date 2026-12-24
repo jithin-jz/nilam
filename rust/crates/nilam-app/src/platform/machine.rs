@@ -8,9 +8,10 @@ use windows::Win32::Foundation::FILETIME;
 use windows::Win32::Storage::FileSystem::GetDiskFreeSpaceExW;
 use windows::Win32::System::Power::{GetSystemPowerStatus, SYSTEM_POWER_STATUS};
 use windows::Win32::System::SystemInformation::{
-    GetSystemWindowsDirectoryW, GlobalMemoryStatusEx, MEMORYSTATUSEX,
+    GetSystemWindowsDirectoryW, GetTickCount, GlobalMemoryStatusEx, MEMORYSTATUSEX,
 };
 use windows::Win32::System::Threading::GetSystemTimes;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::core::{HSTRING, PCWSTR};
 
 use super::display::size_of_u32;
@@ -89,6 +90,31 @@ fn disk_free(drive: &HSTRING) -> Option<u64> {
     // SAFETY: the path outlives the call, and the number is a local.
     unsafe { GetDiskFreeSpaceExW(PCWSTR(drive.as_ptr()), None, None, Some(&raw mut free)) }.ok()?;
     Some(free)
+}
+
+/// How long ago somebody last typed or moved the mouse, in milliseconds.
+pub fn unused_for() -> u32 {
+    let mut last = LASTINPUTINFO {
+        cbSize: size_of_u32::<LASTINPUTINFO>(),
+        dwTime: 0,
+    };
+    // SAFETY: the structure is a local and says how large it is; the other call
+    // takes nothing. Both count from the same moment, and start over together.
+    unsafe {
+        if GetLastInputInfo(&raw mut last).as_bool() {
+            GetTickCount().wrapping_sub(last.dwTime)
+        } else {
+            0
+        }
+    }
+}
+
+/// Whether Windows' battery saver is on.
+pub fn saves_power() -> bool {
+    let mut status = SYSTEM_POWER_STATUS::default();
+    // SAFETY: the structure is a local.
+    let read = unsafe { GetSystemPowerStatus(&raw mut status) };
+    read.is_ok() && status.SystemStatusFlag == 1
 }
 
 /// `None` on a computer without one.

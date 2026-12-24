@@ -6,6 +6,7 @@
 //! failures happen, and says so when what it shows has gone stale.
 
 use std::cell::Cell;
+use std::time::Instant;
 
 use nilam_core::layout::CardId;
 use nilam_core::nls::Culture;
@@ -14,23 +15,24 @@ use nilam_core::weather::{self, CREDIT_TEXT, CREDIT_URL, FORECAST_HOST, WeatherR
 use nilam_net::Request;
 use windows::core::Result;
 
-use super::{At, CAPTION, Card, Context, Event, LEFT, Open, Rows, TOP, icon, panel, size, text};
+use super::{
+    ASCENT, BODY, BODY_TOP, Card, Context, Event, FIGURE, FIGURE_TOP, FOOT_TOP, LEFT, Open, label, panel,
+    room,
+    sky::{self, Sky},
+};
 use crate::log;
 use crate::platform::background::Background;
-use crate::platform::canvas::{Area, Canvas, Font, Weight};
-use crate::platform::display;
-use crate::platform::window::{Cursor, MenuItem, Pointer, Window};
-use crate::theme::{BRIGHT_WHITE, Theme, WHITE};
-
-const TEMPERATURE: Font = text(38.0, Weight::Thin);
-const ICON: Font = icon(22.0);
-const DESCRIPTION: Font = text(12.0, Weight::Regular);
-const CREDIT: Font = text(9.0, Weight::Regular);
+use crate::platform::canvas::{Area, Canvas};
+use crate::platform::window::{MenuItem, Window};
+use crate::platform::{display, machine};
+use crate::theme::{TEXT, Theme};
 
 mod timer {
     pub const CYCLE: usize = 1;
     pub const RETRY: usize = 2;
     pub const AGE: usize = 3;
+    pub const LOOK: usize = 4;
+    pub const FRAME: usize = 5;
 }
 
 mod command {
@@ -77,16 +79,21 @@ pub struct Weather {
     failures: u32,
     fetched: Background<Answer>,
     server: Server,
-    /// Where the link was drawn last.
-    credit: Cell<Area>,
+    /// Since when the icon moves, if it does, and at what pace.
+    moving: Option<(Instant, u32)>,
+    /// How far into its movement the icon is.
+    seconds: f32,
+    /// Where the last paint put it: beside the temperature, however wide that is.
+    icon: Cell<Area>,
 }
 
 impl Weather {
     pub fn new(window: &Window) -> Self {
         window.start_timer(timer::CYCLE, 15 * MINUTE_MS);
         window.start_timer(timer::AGE, MINUTE_MS);
+        window.start_timer(timer::LOOK, SECOND_MS);
         Self {
-            place: "WEATHER".to_owned(),
+            place: "Weather".to_owned(),
             note: "",
             reading: None,
             age: None,
@@ -96,8 +103,43 @@ impl Weather {
             failures: 0,
             fetched: Background::new(window),
             server: OPEN_METEO,
-            credit: Cell::default(),
+            moving: None,
+            seconds: sky::REST,
+            icon: Cell::default(),
         }
+    }
+
+    /// Lets the icon move while somebody may be looking, and only then: what is
+    /// painted behind other windows is a waste of the battery.
+    fn look(&mut self, cx: &mut Context) {
+        let moves = self.reading.is_some()
+            && display::animations()
+            && !machine::saves_power()
+            && machine::unused_for() < MINUTE_MS
+            && cx.window.in_sight();
+        let pace = moves.then(|| self.sky().pace());
+        if pace == self.moving.map(|(_, pace)| pace) {
+            return;
+        }
+        self.moving = pace.map(|pace| (Instant::now(), pace));
+        if let Some(pace) = pace {
+            cx.window.start_timer(timer::FRAME, pace);
+        } else {
+            cx.window.stop_timer(timer::FRAME);
+            self.show_icon(sky::REST, cx);
+        }
+    }
+
+    fn sky(&self) -> Sky {
+        self.reading
+            .as_ref()
+            .map_or(Sky::Cloudy, |(reading, _)| Sky::of(reading.code, reading.is_day))
+    }
+
+    fn show_icon(&mut self, seconds: f32, cx: &mut Context) {
+        self.seconds = seconds;
+        // Not before the first paint, which is what finds it a place.
+        cx.repaint_part = Some(self.icon.get()).filter(|icon| icon.width > 0.0);
     }
 
     fn refresh(&mut self, cx: &mut Context) {
@@ -111,12 +153,12 @@ impl Weather {
         let culture = Culture::User;
         self.unconfigured = cx.settings.location.is_none();
         let Some(place) = &cx.settings.location else {
-            "WEATHER".clone_into(&mut self.place);
+            "Weather".clone_into(&mut self.place);
             self.note = "Click to set a city";
             return;
         };
         // Known before the first answer arrives, and still true if none does.
-        self.place = culture.upper(&place.name);
+        self.place.clone_from(&place.name);
         if std::mem::replace(&mut self.fetching, true) {
             return;
         }
@@ -176,7 +218,7 @@ impl Weather {
     fn show_age(&mut self, cx: &mut Context) {
         let Some((_, at)) = &self.reading else { return };
         let age = Ticks(display::ticks().0 - at.0);
-        let shown = (age.0 > STALE_AFTER).then(|| format!("UPDATED {} AGO", weather::age_text(age)));
+        let shown = (age.0 > STALE_AFTER).then(|| format!("{} ago", weather::age_text(age).to_lowercase()));
         cx.repaint = self.age != shown;
         self.age = shown;
     }
@@ -193,10 +235,20 @@ impl Weather {
             .map_or(self.note, |(reading, _)| reading.description)
     }
 
+    /// The day's highest and lowest, or how old the reading is.
     fn range(&self) -> String {
         match (&self.age, &self.reading) {
             (Some(age), _) => age.clone(),
-            (None, Some((reading, _))) => format!("H:{}°   L:{}°", reading.high, reading.low),
+            (None, Some((reading, _))) => format!("{}° / {}°", reading.high, reading.low),
+            (None, None) => String::new(),
+        }
+    }
+
+    /// The same for somebody who does not see where it stands.
+    fn range_in_words(&self) -> String {
+        match (&self.age, &self.reading) {
+            (Some(age), _) => format!("updated {age}"),
+            (None, Some((reading, _))) => format!("high {}°, low {}°", reading.high, reading.low),
             (None, None) => String::new(),
         }
     }
@@ -221,15 +273,18 @@ impl Card for Weather {
                 self.fetch(cx);
             }
             Event::Timer(timer::AGE) => self.show_age(cx),
+            Event::Timer(timer::LOOK) => self.look(cx),
+            Event::Timer(timer::FRAME) => {
+                if let Some((since, _)) = self.moving {
+                    #[expect(clippy::cast_possible_truncation, reason = "less than half a minute")]
+                    let seconds = (since.elapsed().as_secs_f64() % sky::CYCLE) as f32;
+                    self.show_icon(sky::REST + seconds, cx);
+                }
+            }
             Event::Delivery => {
                 while let Some(result) = self.fetched.next() {
                     self.arrived(result, cx);
                 }
-            }
-            Event::Pointer(Pointer::Press(at)) if self.credit.get().contains(*at) => {
-                // A link, not the start of a drag.
-                cx.handled = true;
-                cx.open = Some(Open::Url(CREDIT_URL));
             }
             Event::Command(command::CREDIT) => cx.open = Some(Open::Url(CREDIT_URL)),
             // An unconfigured card is a button: it opens the place to fix that.
@@ -239,47 +294,30 @@ impl Card for Weather {
     }
 
     fn paint(&self, canvas: &Canvas, theme: &Theme) -> Result<()> {
+        /// Half the height of a figure, which the icon has beside its middle.
+        const HALF_FIGURE: f32 = 0.35 * FIGURE.size;
+        const ICON: f32 = 52.0;
         panel(canvas, CardId::Weather, theme)?;
-        let (width, height) = size(CardId::Weather);
-        let room = width - 2.0 * LEFT;
-        let mut rows = Rows {
-            canvas,
-            left: LEFT,
-            y: TOP,
-        };
-        rows.add(
-            &canvas.line_within(&self.place, CAPTION, room)?,
-            theme.caption,
-            0.0,
-            0.0,
-        )?;
+        let room = room(CardId::Weather);
+        if !canvas.shows(Area::new(LEFT, BODY_TOP, room, BODY.size)) {
+            // One more picture of the icon, and nothing else.
+            return self.sky().paint(canvas, self.icon.get(), self.seconds, TEXT);
+        }
+        label(canvas, CardId::Weather, &self.place, theme)?;
 
-        // The icon stands beside the temperature, a little below its middle.
-        let temperature = canvas.line(&self.temperature(), TEMPERATURE)?;
-        let glyph = self
-            .reading
-            .as_ref()
-            .map_or('\u{e753}', |(reading, _)| reading.glyph);
-        let icon = canvas.line(glyph.encode_utf8(&mut [0; 4]), ICON)?;
-        rows.add(&temperature, WHITE, 0.0, 8.0)?;
-        let middle = rows.y - temperature.height / 2.0;
-        let icon_top = middle - f32::midpoint(icon.height, 4.0) + 4.0;
-        canvas.draw(&icon, LEFT + temperature.width + 8.0, icon_top, BRIGHT_WHITE)?;
+        let temperature = canvas.line(&self.temperature(), FIGURE)?;
+        canvas.draw(&temperature, LEFT, FIGURE_TOP, TEXT)?;
+        let middle = FIGURE_TOP + FIGURE.size * ASCENT - HALF_FIGURE;
+        // No gap: the icons have some room around them.
+        let icon = Area::new(LEFT + temperature.width, middle - ICON / 2.0, ICON, ICON);
+        self.icon.set(icon);
+        self.sky().paint(canvas, icon, self.seconds, TEXT)?;
 
-        let words = canvas.line_within(self.words(), DESCRIPTION, room - 1.0)?;
-        rows.add(&words, BRIGHT_WHITE, 1.0, 2.0)?;
-        rows.add(&canvas.line(&self.range(), CAPTION)?, theme.caption, 1.0, 10.0)?;
+        let words = canvas.line_within(self.words(), BODY, room)?;
+        canvas.draw(&words, LEFT, BODY_TOP, TEXT)?;
 
-        // Open-Meteo's terms ask for a link wherever its data is shown.
-        let credit = canvas.line("Open-Meteo", CREDIT)?;
-        let area = Area::new(
-            width - LEFT + 4.0 - credit.width,
-            height - TOP + 10.0 - credit.height,
-            credit.width,
-            credit.height,
-        );
-        self.credit.set(area);
-        canvas.draw(&credit, area.left, area.top, theme.caption)
+        let range = canvas.line_within(&self.range(), BODY, room)?;
+        canvas.draw(&range, LEFT, FOOT_TOP, theme.caption)
     }
 
     fn description(&self) -> String {
@@ -291,23 +329,16 @@ impl Card for Weather {
             self.place,
             self.temperature(),
             self.words(),
-            self.range()
+            self.range_in_words()
         )
     }
 
     fn menu(&self) -> Vec<MenuItem> {
         vec![
             MenuItem::new(command::REFRESH, "Refresh weather"),
+            // Open-Meteo's licence asks for this. The settings window has it, too.
             MenuItem::new(command::CREDIT, CREDIT_TEXT),
         ]
-    }
-
-    fn cursor(&self, at: At) -> Cursor {
-        if self.credit.get().contains(at) {
-            Cursor::Hand
-        } else {
-            Cursor::Arrow
-        }
     }
 }
 
@@ -318,6 +349,17 @@ impl Weather {
         place.clone_into(&mut card.place);
         card.reading = Some((reading, display::ticks()));
         card
+    }
+
+    /// As it looks after so many seconds.
+    pub fn at(mut self, seconds: f32) -> Self {
+        self.seconds = seconds;
+        self
+    }
+
+    /// The part that is painted on its own.
+    pub fn icon(&self) -> Area {
+        self.icon.get()
     }
 }
 
@@ -387,7 +429,7 @@ mod tests {
         tell(&mut card, &window, &settings, &Event::Shown);
         assert_eq!(
             (card.place.as_str(), card.words(), card.failures),
-            ("BERLIN", "Weather unavailable", 1)
+            ("Berlin", "Weather unavailable", 1)
         );
         assert_eq!(card.retries_left, RETRIES - 1);
 
@@ -396,7 +438,11 @@ mod tests {
             (card.temperature().as_str(), card.words()),
             ("29°", "Thunderstorm")
         );
-        assert_eq!((card.range().as_str(), card.failures), ("H:32°   L:24°", 0));
+        assert_eq!((card.range().as_str(), card.failures), ("32° / 24°", 0));
+        assert_eq!(
+            card.description(),
+            "Weather in Berlin: 29°, Thunderstorm, high 32°, low 24°"
+        );
 
         // A page from some hotel's network is not a forecast.
         tell(&mut card, &window, &settings, &Event::Command(command::REFRESH));
@@ -407,7 +453,8 @@ mod tests {
         };
         at.0 -= 50 * Ticks::PER_MINUTE;
         tell(&mut card, &window, &settings, &Event::Timer(timer::AGE));
-        assert_eq!(card.range(), "UPDATED 50 MIN AGO");
+        assert_eq!(card.range(), "50 min ago");
+        assert!(card.description().ends_with(", updated 50 min ago"));
         server.join().unwrap();
     }
 
@@ -419,7 +466,7 @@ mod tests {
         tell(&mut card, &window, &settings, &Event::Shown);
         assert_eq!(
             (card.place.as_str(), card.words()),
-            ("WEATHER", "Click to set a city")
+            ("Weather", "Click to set a city")
         );
         let mut cx = Context::new(&settings, &window);
         card.handle(&Event::Click, &mut cx);

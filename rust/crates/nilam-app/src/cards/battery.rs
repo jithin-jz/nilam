@@ -4,12 +4,12 @@ use nilam_core::layout::CardId;
 use nilam_core::stats;
 use windows::core::Result;
 
-use super::{AQUA, CAPTION, Card, Context, Event, LEFT, Rows, TOP, bar, panel, text};
-use crate::platform::canvas::{Canvas, Font, Weight};
-use crate::theme::{BRIGHT_WHITE, Theme, WHITE};
-
-const PERCENT: Font = text(40.0, Weight::Thin);
-const STATUS: Font = text(12.0, Weight::Regular);
+use super::{
+    BAR_HEIGHT, BODY, BODY_TOP, Card, Context, Event, FIGURE, FIGURE_TOP, FOOT_BASE, LEFT, bar, label, panel,
+    room,
+};
+use crate::platform::canvas::Canvas;
+use crate::theme::{TEXT, Theme};
 
 #[derive(Default)]
 pub struct Battery {
@@ -51,16 +51,21 @@ impl Card for Battery {
 
     fn paint(&self, canvas: &Canvas, theme: &Theme) -> Result<()> {
         panel(canvas, CardId::Battery, theme)?;
-        let mut rows = Rows {
-            canvas,
-            left: LEFT,
-            y: TOP,
-        };
-        rows.add(&canvas.line("BATTERY", CAPTION)?, theme.caption, 0.0, 0.0)?;
-        rows.add(&canvas.line(&self.percent_text(), PERCENT)?, WHITE, 0.0, 10.0)?;
-        rows.add(&canvas.line(self.status(), STATUS)?, BRIGHT_WHITE, 1.0, 2.0)?;
+        label(canvas, CardId::Battery, "Battery", theme)?;
+        canvas.draw(
+            &canvas.line(&self.percent_text(), FIGURE)?,
+            LEFT,
+            FIGURE_TOP,
+            TEXT,
+        )?;
+        canvas.draw(&canvas.line(self.status(), BODY)?, LEFT, BODY_TOP, TEXT)?;
         let percent = self.percent().map_or(0, i32::from);
-        bar(canvas, CardId::Battery, rows.y + 14.0, 5.0, 3.0, percent, AQUA)
+        bar(
+            canvas,
+            (LEFT, FOOT_BASE - BAR_HEIGHT),
+            room(CardId::Battery),
+            percent,
+        )
     }
 
     fn description(&self) -> String {

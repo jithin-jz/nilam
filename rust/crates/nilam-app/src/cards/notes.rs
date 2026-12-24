@@ -7,22 +7,19 @@ use nilam_core::atomic_file::{read_all_text, write_all_text};
 use nilam_core::layout::CardId;
 use windows::core::Result;
 
-use super::{At, BORDER, CAPTION, Card, Context, Event, TOP, panel, size};
+use super::{At, BODY, Card, Context, Event, LEFT, label, panel, room};
 use crate::log;
 use crate::platform::canvas::{Area, Canvas};
 use crate::platform::edit::{EditBox, Lines, Style};
 use crate::platform::window::{Cursor, Window};
-use crate::theme::{Theme, WHITE};
+use crate::theme::{HINT, Theme, WHITE};
 
-const LEFT: f32 = BORDER + 20.0;
 const BOX_TOP: f32 = 40.0;
 const BOX_HEIGHT: f32 = 96.0;
-/// The box of the original keeps its text this far from its left edge.
-const INDENT: f32 = 2.0;
 /// A grey stands in for the original's 95% white, and a deep blue for its 30%
 /// highlight.
 const STYLE: Style = Style {
-    size: 12.0,
+    size: BODY.size,
     lines: Lines::Many,
     text: 0x00f5_f5f5,
     selection: 0x004f_310d,
@@ -39,14 +36,15 @@ const UNREADABLE: &str = "Your notes could not be opened just now. They are unto
 
 pub struct Notes {
     editor: Rc<EditBox>,
+    /// Known without going through the text each time the caret blinks.
+    is_blank: bool,
     file: PathBuf,
     unsaved: bool,
 }
 
 impl Notes {
     pub fn new(window: &Window, scale: f32, file: PathBuf) -> Result<Self> {
-        let width = size(CardId::Notes).0 - 2.0 * LEFT - INDENT;
-        let area = Area::new(LEFT + INDENT, BOX_TOP, width, BOX_HEIGHT);
+        let area = Area::new(LEFT, BOX_TOP, room(CardId::Notes), BOX_HEIGHT);
         let editor = EditBox::new(window, area, STYLE, scale)?;
         match read_all_text(&file) {
             Ok(text) => editor.set_text(&text.unwrap_or_default())?,
@@ -60,6 +58,7 @@ impl Notes {
             }
         }
         Ok(Self {
+            is_blank: editor.is_empty(),
             editor: Rc::new(editor),
             file,
             unsaved: false,
@@ -88,6 +87,7 @@ impl Card for Notes {
         match event {
             Event::Edited => {
                 self.unsaved = true;
+                self.is_blank = self.editor.is_empty();
                 // Starts over with every key.
                 cx.window.start_timer(SAVE, SAVE_DELAY_MS);
             }
@@ -98,7 +98,11 @@ impl Card for Notes {
 
     fn paint(&self, canvas: &Canvas, theme: &Theme) -> Result<()> {
         panel(canvas, CardId::Notes, theme)?;
-        canvas.draw(&canvas.line("NOTES", CAPTION)?, LEFT, TOP, theme.caption)?;
+        label(canvas, CardId::Notes, "Notes", theme)?;
+        if self.is_blank {
+            let color = if theme.high_contrast { theme.caption } else { HINT };
+            canvas.draw(&canvas.line("Type a note", BODY)?, LEFT, BOX_TOP, color)?;
+        }
         self.editor.draw(canvas)
     }
 

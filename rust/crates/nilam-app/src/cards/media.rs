@@ -13,9 +13,7 @@ use windows::core::{Error, Result};
 use windows_numerics::Vector2;
 
 use super::photos::Photos;
-use super::{
-    AQUA, At, CAPTION, Card, Context, Event, LAVENDER, LEFT, PINK, Rows, SKY, TOP, icon, panel, size, text,
-};
+use super::{At, BODY, Card, Context, Event, LABEL, LEFT, TOP, icon, panel, room, size, text};
 use crate::log;
 use crate::platform::background::Background;
 use crate::platform::canvas::{Area, Canvas, Color, Font, Ink, Weight};
@@ -25,23 +23,26 @@ use crate::platform::media::{self, Art, Command, Monitor, Snapshot, Timeline};
 use crate::platform::shell::{self, MediaKey};
 use crate::platform::window::{Cursor, Pointer, Window};
 use crate::settings::default_pictures;
-use crate::theme::{CAPTION as DIM, NEAR_WHITE, Theme, WHITE};
+use crate::theme::{ACCENT, TEXT, Theme, WHITE};
 
 const TITLE: Font = text(14.0, Weight::Regular);
-const ARTIST: Font = text(11.0, Weight::Regular);
-const SMALL_GLYPH: Font = icon(13.0);
-const PLAY_GLYPH: Font = icon(17.0);
-const TEXT_WIDTH: f32 = 176.0;
-/// The original's texts sit in the middle of a column a little wider than they
-/// may get, which moves them this far to the right of the caption.
-const TEXT_INDENT: f32 = 5.0;
+const GLYPH: Font = icon(16.0);
+const TITLE_TOP: f32 = 36.0;
+const ARTIST_TOP: f32 = 56.0;
 
+/// As far from the top of the card as from its side.
+const TILE_AREA: Area = Area::new(LEFT, LEFT, TILE, TILE);
 const TILE: f32 = 96.0;
-const TILE_CORNER: f32 = 14.0;
-const TILE_COLOR: Color = Color::argb(0x26ff_ffff);
+const TILE_CORNER: f32 = 8.0;
+const TILE_COLOR: Color = Color::argb(0x14ff_ffff);
+/// Where the texts beside the tile start.
+const TEXT_LEFT: f32 = LEFT + TILE + 16.0;
 
-const BUTTON: (f32, f32) = (44.0, 30.0);
-const BUTTON_CORNER: f32 = 10.0;
+const BUTTON: (f32, f32) = (40.0, 32.0);
+const BUTTON_CORNER: f32 = 8.0;
+/// They end where the tile does, and the first symbol starts where the texts do.
+const BUTTONS_TOP: f32 = LEFT + TILE - BUTTON.1;
+const BUTTONS_LEFT: f32 = TEXT_LEFT - (BUTTON.0 - GLYPH.size) / 2.0;
 const HOVERED: Color = Color::argb(0x26ff_ffff);
 const PRESSED: Color = Color::argb(0x40ff_ffff);
 
@@ -363,22 +364,26 @@ impl Media {
         self.playing && matches!(self.tile, Tile::Bars)
     }
 
+    /// What the texts are about.
+    fn heading(&self) -> &'static str {
+        match (self.playing, self.title.is_empty()) {
+            (true, _) => "Now playing",
+            (false, false) => "Paused",
+            (false, true) => "Nothing playing",
+        }
+    }
+
     fn paint_bars(&self, canvas: &Canvas) -> Result<()> {
-        /// Colour, seconds up or down, and how high. The times are no multiples
-        /// of one another: bars that fall into step give a fake away.
-        const BARS: [(Color, f32, f32); 4] = [
-            (AQUA, 0.62, 0.85),
-            (SKY, 0.47, 1.00),
-            (LAVENDER, 0.73, 0.62),
-            (PINK, 0.55, 0.92),
-        ];
+        /// Seconds up or down, and how high. The times are no multiples of one
+        /// another: bars that fall into step give a fake away.
+        const BARS: [(f32, f32); 4] = [(0.62, 0.85), (0.47, 1.00), (0.73, 0.62), (0.55, 0.92)];
         const REST: f32 = 0.28;
         const WIDTH: f32 = 6.0;
         let seconds = self.started.elapsed().as_secs_f32();
         let area = bars_area();
         let bottom = area.top + area.height;
         let mut x = area.left + (BAR_STEP - WIDTH) / 2.0;
-        for (color, period, peak) in BARS {
+        for (period, peak) in BARS {
             let ease = if self.dancing() {
                 (1.0 - (PI * seconds / period).cos()) / 2.0
             } else {
@@ -386,26 +391,22 @@ impl Media {
             };
             let scale = REST + (peak - REST) * ease;
             let bar = Area::new(x, bottom - BAR_HEIGHT * scale, WIDTH, BAR_HEIGHT * scale);
-            canvas.fill_oval_corners(bar, (WIDTH / 2.0, WIDTH / 2.0 * scale), color)?;
+            canvas.fill_oval_corners(bar, (WIDTH / 2.0, WIDTH / 2.0 * scale), ACCENT)?;
             x += BAR_STEP;
         }
         Ok(())
     }
 
-    fn paint_buttons(&self, canvas: &Canvas, left: f32, top: f32) -> Result<()> {
+    fn paint_buttons(&self, canvas: &Canvas) -> Result<()> {
         const PREVIOUS: &str = "\u{e892}";
         const PLAY: &str = "\u{e768}";
         const PAUSE: &str = "\u{e769}";
         const NEXT: &str = "\u{e893}";
-        let glyphs = [
-            (PREVIOUS, SMALL_GLYPH),
-            (if self.playing { PAUSE } else { PLAY }, PLAY_GLYPH),
-            (NEXT, SMALL_GLYPH),
-        ];
+        let glyphs = [PREVIOUS, if self.playing { PAUSE } else { PLAY }, NEXT];
         let mut areas = [Area::default(); 3];
-        let mut x = left;
-        for (index, (glyph, font)) in glyphs.into_iter().enumerate() {
-            let area = Area::new(x, top, BUTTON.0, BUTTON.1);
+        let mut x = BUTTONS_LEFT;
+        for (index, glyph) in glyphs.into_iter().enumerate() {
+            let area = Area::new(x, BUTTONS_TOP, BUTTON.0, BUTTON.1);
             let over = self.hovered == Some(index);
             match self.pressed {
                 Some(pressed) if pressed == index && over => {
@@ -414,19 +415,15 @@ impl Media {
                 None if over => canvas.fill_rounded(area, BUTTON_CORNER, HOVERED)?,
                 _ => {}
             }
-            let line = canvas.line(glyph, font)?;
+            let line = canvas.line(glyph, GLYPH)?;
             let (dx, dy) = ((area.width - line.width) / 2.0, (area.height - line.height) / 2.0);
-            canvas.draw(&line, area.left + dx, area.top + dy, NEAR_WHITE)?;
+            canvas.draw(&line, area.left + dx, area.top + dy, TEXT)?;
             areas[index] = area;
             x += BUTTON.0;
         }
         self.buttons.set(areas);
         Ok(())
     }
-}
-
-fn tile_area() -> Area {
-    Area::new(LEFT, (size(CardId::Media).1 - TILE) / 2.0, TILE, TILE)
 }
 
 /// The parts that are painted on their own.
@@ -437,7 +434,7 @@ pub(super) fn parts() -> [Area; 2] {
 
 /// All the bars together, in the middle of the tile.
 fn bars_area() -> Area {
-    let (tile, width) = (tile_area(), 4.0 * BAR_STEP);
+    let (tile, width) = (TILE_AREA, 4.0 * BAR_STEP);
     Area::new(
         tile.left + (TILE - width) / 2.0,
         tile.top + (TILE - BAR_HEIGHT) / 2.0,
@@ -457,54 +454,49 @@ fn photo_folder(settings: &Settings) -> Option<PathBuf> {
 }
 
 mod wave {
-    use super::{Area, At, Canvas, Color, Ink, Result, TAU, Vector2, WHITE};
+    use super::{ACCENT, Area, At, Canvas, Color, Ink, LEFT, Result, TAU, Vector2, WHITE};
 
-    const LEFT: f32 = 18.0;
-    const TOP: f32 = 131.0;
+    const TOP: f32 = 126.0;
     const WIDTH: f32 = 300.0;
-    const HEIGHT: f32 = 18.0;
-    /// The wave is a hair wider than the room for it, which cuts off its ends.
-    pub const HIT: Area = Area::new(LEFT + 1.0, TOP, WIDTH - 2.0, HEIGHT);
+    const HEIGHT: f32 = 20.0;
+    pub const HIT: Area = Area::new(LEFT, TOP, WIDTH, HEIGHT);
 
     const AMPLITUDE: f32 = 5.0;
     const CYCLES: f32 = 7.0;
-    const STROKE: f32 = 1.6;
+    const STROKE: f32 = 2.0;
     const DIM: Color = Color::argb(0x33ff_ffff);
-    const BLUE: Color = Color::argb(0xff38_bdf8);
 
     pub fn fraction((x, _): At) -> f64 {
         f64::from((x - LEFT) / WIDTH).clamp(0.0, 1.0)
     }
 
-    /// A dim wave for the whole track, and a lit one over it up to `progress`,
-    /// each part in the colour that belongs to its place in the track.
+    /// A dim wave for the whole track, and a lit one over it up to `progress`. That
+    /// starts out white and turns blue on the way to the end of the track.
     pub fn paint(canvas: &Canvas, progress: f64) -> Result<()> {
         const STEPS: u16 = 150;
+        /// Its round ends are within the room for it.
+        const LENGTH: f32 = WIDTH - STROKE;
         let at = |step: u16| {
-            let x = WIDTH * f32::from(step) / f32::from(STEPS);
-            let y = HEIGHT / 2.0 + AMPLITUDE * (TAU * CYCLES * x / WIDTH).sin();
+            let way = f32::from(step) / f32::from(STEPS);
             Vector2 {
-                x: LEFT + x,
-                y: TOP + y,
+                x: LEFT + STROKE / 2.0 + LENGTH * way,
+                y: TOP + HEIGHT / 2.0 + AMPLITUDE * (TAU * CYCLES * way).sin(),
             }
         };
         let points: Vec<Vector2> = (1..=STEPS).map(at).collect();
-        canvas.clipped(HIT, |canvas| canvas.path(at(0), &points, STROKE, Ink::Solid(DIM)))?;
+        canvas.path(at(0), &points, STROKE, Ink::Solid(DIM))?;
         #[expect(clippy::cast_possible_truncation, reason = "0 to 1")]
-        let lit = WIDTH * progress as f32 - (HIT.left - LEFT);
+        let lit = WIDTH * progress as f32;
         if lit <= 0.0 {
             return Ok(());
         }
         let ink = Ink::Across {
             from: WHITE,
-            to: BLUE,
+            to: ACCENT,
             left: LEFT,
             right: LEFT + WIDTH,
         };
-        let revealed = Area {
-            width: lit.min(HIT.width),
-            ..HIT
-        };
+        let revealed = Area { width: lit, ..HIT };
         canvas.clipped(revealed, |canvas| canvas.path(at(0), &points, STROKE, ink))
     }
 }
@@ -532,11 +524,10 @@ impl Card for Media {
 
     fn paint(&self, canvas: &Canvas, theme: &Theme) -> Result<()> {
         panel(canvas, CardId::Media, theme)?;
-        let height = size(CardId::Media).1;
         if canvas.shows(wave::HIT) {
             wave::paint(canvas, self.progress)?;
         }
-        let tile = tile_area();
+        let tile = TILE_AREA;
         match &self.tile {
             _ if !canvas.shows(tile) => {}
             Tile::Picture(picture) => canvas.picture(picture, tile, TILE_CORNER)?,
@@ -548,46 +539,26 @@ impl Card for Media {
             }
         }
 
-        let left = LEFT + TILE + 16.0;
-        if !canvas.shows(Area::new(left, 0.0, size(CardId::Media).0 - left, wave::HIT.top)) {
+        let beside = size(CardId::Media).0 - TEXT_LEFT;
+        if !canvas.shows(Area::new(TEXT_LEFT, 0.0, beside, wave::HIT.top)) {
             return Ok(());
         }
-        let artist_color = if theme.high_contrast { theme.caption } else { DIM };
-        let lines = [
-            (canvas.line("NOW PLAYING", CAPTION)?, theme.caption, 0.0, 0.0),
-            (
-                canvas.line_within(&self.title, TITLE, TEXT_WIDTH)?,
-                NEAR_WHITE,
-                TEXT_INDENT,
-                6.0,
-            ),
-            (
-                canvas.line_within(&self.artist, ARTIST, TEXT_WIDTH)?,
-                artist_color,
-                TEXT_INDENT,
-                3.0,
-            ),
-        ];
-        let text_height: f32 = lines.iter().map(|(line, _, _, above)| line.height + above).sum();
-        let content = text_height + 8.0 + BUTTON.1;
-        let mut rows = Rows {
-            canvas,
-            left,
-            y: TOP + (height - 2.0 * TOP - content) / 2.0,
-        };
-        for (line, color, indent, above) in &lines {
-            rows.add(line, *color, *indent, *above)?;
+        let width = LEFT + room(CardId::Media) - TEXT_LEFT;
+        for (text, font, color, top) in [
+            (self.heading(), LABEL, theme.caption, TOP),
+            (&self.title, TITLE, TEXT, TITLE_TOP),
+            (&self.artist, BODY, theme.caption, ARTIST_TOP),
+        ] {
+            canvas.draw(&canvas.line_within(text, font, width)?, TEXT_LEFT, top, color)?;
         }
-        let y = rows.y + 8.0;
-        self.paint_buttons(canvas, left - 10.0, y)
+        self.paint_buttons(canvas)
     }
 
     fn description(&self) -> String {
         if self.title.is_empty() {
             return "Now playing: nothing".to_owned();
         }
-        let state = if self.playing { "Now playing" } else { "Paused" };
-        format!("{state}: {}, {}", self.title, self.artist)
+        format!("{}: {}, {}", self.heading(), self.title, self.artist)
     }
 
     fn cursor(&self, at: At) -> Cursor {

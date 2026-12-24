@@ -5,13 +5,12 @@ use nilam_core::nls::Culture;
 use nilam_core::time_text;
 use windows::core::Result;
 
-use super::{CAPTION, Card, Context, Event, LEFT, panel, size, text};
-use crate::platform::canvas::{Canvas, Font, Weight};
+use super::{
+    BODY, Card, Context, Event, FIGURE, FIGURE_TOP, FOOT_TOP, LEFT, drop_beside, label, panel, room,
+};
+use crate::platform::canvas::Canvas;
 use crate::platform::display;
-use crate::theme::{SOFT_WHITE, Theme, WHITE};
-
-const TIME: Font = text(42.0, Weight::Thin);
-const DAY: Font = text(14.0, Weight::Light);
+use crate::theme::{TEXT, Theme};
 
 #[derive(Default, PartialEq)]
 pub struct Clock {
@@ -32,36 +31,27 @@ impl Card for Clock {
             time: reading.time,
             am_pm: reading.am_pm,
             day: culture.date(now, "dddd"),
-            date: time_text::date_line(now, &culture),
+            date: culture.date(now, "d MMMM yyyy"),
         };
         cx.repaint = *self != fresh;
         *self = fresh;
     }
 
     fn paint(&self, canvas: &Canvas, theme: &Theme) -> Result<()> {
+        const GAP: f32 = 4.0;
         panel(canvas, CardId::Clock, theme)?;
+        label(canvas, CardId::Clock, &self.day, theme)?;
 
-        // Text, font, colour, space to the left and above.
-        let rows = [
-            (&self.time, TIME, WHITE, 0.0, 0.0),
-            (&self.am_pm, CAPTION, theme.caption, 2.0, -2.0),
-            (&self.day, DAY, SOFT_WHITE, 2.0, 14.0),
-            (&self.date, CAPTION, theme.caption, 2.0, 2.0),
-        ];
-        let lines = rows
-            .into_iter()
-            .map(|(text, font, color, left, above)| Ok((canvas.line(text, font)?, color, left, above)))
-            .collect::<Result<Vec<_>>>()?;
+        let room = room(CardId::Clock);
+        let time = canvas.line(&self.time, FIGURE)?;
+        canvas.draw(&time, LEFT, FIGURE_TOP, TEXT)?;
+        let beside = time.width + GAP;
+        let am_pm = canvas.line_within(&self.am_pm, BODY, room - beside)?;
+        let top = FIGURE_TOP + drop_beside(FIGURE, BODY);
+        canvas.draw(&am_pm, LEFT + beside, top, theme.caption)?;
 
-        let height = size(CardId::Clock).1;
-        let content: f32 = lines.iter().map(|(line, _, _, above)| line.height + above).sum();
-        let mut y = (height - content) / 2.0;
-        for (line, color, left, above) in &lines {
-            y += above;
-            canvas.draw(line, LEFT + left, y, *color)?;
-            y += line.height;
-        }
-        Ok(())
+        let date = canvas.line_within(&self.date, BODY, room)?;
+        canvas.draw(&date, LEFT, FOOT_TOP, theme.caption)
     }
 
     fn description(&self) -> String {

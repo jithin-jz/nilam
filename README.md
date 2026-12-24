@@ -42,7 +42,7 @@ Downloads the latest release, verifies its checksum, tries it out, and starts it
 ## Features
 
 - **Clock**: your Windows format, 12- or 24-hour
-- **Weather**: current conditions, high and low, for any city
+- **Weather**: current conditions with an animated icon, high and low, for any city
 - **Now playing**: cover art, playback controls and seeking
 - **System** and **Battery**: CPU, memory, free disk, charge level
 - **Notes**: a scratchpad that saves as you type

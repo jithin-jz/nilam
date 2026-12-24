@@ -5,6 +5,35 @@ published under the name Desktop Widgets. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] - 2026-12-24
+
+### Changed
+
+- **The cards are tidied up.** Labels, figures and bottom lines are at the same
+  height on every card, and everything starts at the same distance from the edge.
+  Labels are no longer in capitals, so that longer city names fit.
+- **Less colour.** The bars for processor, memory and battery are thin white lines, and
+  those for processor and memory are on the same line as the name and the number.
+  Only the track that plays has a colour: its wave turns from white to sky blue.
+- **The weather icons move.** The sun turns, clouds drift, rain and snow fall. There are
+  icons for partly cloudy, drizzle, sleet and hail now, too. They are from
+  [Meteocons](https://github.com/basmilius/meteocons) by Bas Milius. They rest while
+  other windows cover the card, after a minute without mouse or keyboard, while
+  battery saver is on, and when animation effects are off in Windows' settings.
+- The clock has the weekday on top, AM or PM beside the time, and the month spelled out.
+- The weather card no longer has "Open-Meteo" written on it. The credit and its link are
+  in the card's right-click menu and in the settings window.
+- In the search box, what you type is in line with the results.
+- In the settings window, all icons look the same and are in one column.
+
+### Fixed
+
+- The media card says "Paused" or "Nothing playing" when that is so. It always said
+  "Now playing".
+- The cover no longer sits right on the wave, below an empty strip.
+- A full bar is round at both ends.
+- Empty notes say what the card is for.
+
 ## [3.0.1] - 2026-12-22
 
 ### Fixed
